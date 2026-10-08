@@ -1,0 +1,71 @@
+{
+  "startedAt": "2026-10-08T04:02:38.802Z",
+  "attempts": [],
+  "developerMode": {
+    "canLoadUnpacked": true,
+    "extensionsPinnedByDefault": true,
+    "inDeveloperMode": true,
+    "isChildAccount": false,
+    "isDeveloperModeControlledByPolicy": false,
+    "isIncognitoAvailable": true,
+    "isMv2DeprecationNoticeDismissed": false
+  },
+  "before": {
+    "reply": {
+      "ok": true,
+      "status": {
+        "rootId": null,
+        "activeCount": 0,
+        "snapshotCount": 0,
+        "pending": 0,
+        "issues": [],
+        "folders": [],
+        "detectedGroups": [],
+        "detectionError": null,
+        "settings": {
+          "autoSync": false,
+          "scanSeconds": 60
+        }
+      }
+    },
+    "session": {
+      "tabGroupBookmarkSession": {
+        "bindings": {},
+        "epoch": "c15dc882-dbef-416b-b2e6-a29b8e03849f",
+        "issues": {},
+        "pending": {},
+        "recovery": []
+      }
+    }
+  },
+  "after": {
+    "reply": {
+      "ok": true,
+      "status": {
+        "rootId": null,
+        "activeCount": 0,
+        "snapshotCount": 0,
+        "pending": 0,
+        "issues": [],
+        "folders": [],
+        "detectedGroups": [],
+        "detectionError": null,
+        "settings": {
+          "autoSync": false,
+          "scanSeconds": 60
+        }
+      }
+    },
+    "session": {
+      "tabGroupBookmarkSession": {
+        "bindings": {},
+        "epoch": "b2282714-e5bc-49cd-ae6e-bb661076c2b4",
+        "issues": {},
+        "pending": {},
+        "recovery": []
+      }
+    }
+  },
+  "result": "passed",
+  "finishedAt": "2026-10-08T04:02:40.342Z"
+}

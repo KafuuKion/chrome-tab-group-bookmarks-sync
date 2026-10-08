@@ -166,11 +166,87 @@ test('concurrent requests are serialized and leave one mapped folder', async () 
   assert.equal(Object.keys(f.session[SESSION_KEY].bindings).length, 1);
 });
 
-test('closing an old group and creating an identical new group preserves the old snapshot independently', async () => {
+test('explicitly closed groups reopened by Chrome reuse the original folder across browser restart', async () => {
   const f = fixture(); f.group(); f.tab(10); await f.engine.reconcile(); const oldFolder = f.record().folderId;
+  const recordId = f.record().id; const bookmarkId = f.record().entries[0].bookmarkId;
   f.closeGroup(); await f.engine.reconcile();
   f.restartBrowser(); f.group(2); f.tab(20, 2, 'https://example.test/10'); await f.engine.reconcile();
-  assert.notEqual(f.record(2).folderId, oldFolder); assert.equal(f.children(oldFolder).length, 1);
+  assert.equal(f.record(2).folderId, oldFolder); assert.equal(f.record(2).id, recordId);
+  assert.equal(f.record(2).entries[0].bookmarkId, bookmarkId);
+  assert.equal(f.children(f.engine.state.rootId).length, 1);
+});
+
+test('repeated synchronization and extension reload reuse one record, folder and duplicate bookmark IDs', async () => {
+  const f = fixture(); f.group(); f.tab(10); f.tab(11, 1, 'https://example.test/10'); await f.engine.reconcile();
+  const original = structuredClone(f.record());
+  for (let i = 0; i < 3; i += 1) {
+    await f.engine.reconcile(); f.restartBrowser(); await f.engine.reconcile();
+    assert.equal(f.record().id, original.id); assert.equal(f.record().folderId, original.folderId);
+    assert.deepEqual(f.record().entries.map((entry) => entry.bookmarkId), original.entries.map((entry) => entry.bookmarkId));
+    assert.equal(f.children(f.engine.state.rootId).length, 1);
+  }
+});
+
+test('explicit closure and reopening within one browser session never accumulates folders', async () => {
+  const f = fixture(); f.group(); f.tab(10); await f.engine.reconcile(); const original = structuredClone(f.record());
+  let groupId = 1;
+  for (let i = 2; i < 5; i += 1) {
+    f.closeGroup(groupId); await f.engine.reconcile();
+    f.group(i); f.tab(i * 10, i, 'https://example.test/10'); await f.engine.reconcile(); groupId = i;
+    assert.equal(f.record(i).id, original.id); assert.equal(f.record(i).folderId, original.folderId);
+    assert.equal(f.children(f.engine.state.rootId).length, 1);
+  }
+});
+
+test('ungroup followed by a separate sync and regrouping surviving tabs reuses the folder even after URL and name changes', async () => {
+  const f = fixture(); f.group(); f.tab(10); f.tab(11); await f.engine.reconcile(); const original = structuredClone(f.record());
+  f.groups.delete(1); for (const tab of f.tabs.values()) tab.groupId = -1;
+  f.engine.noteGroupRemoved(1); await f.engine.reconcile();
+  f.group(2, 'Changed name'); f.tab(10, 2, 'https://changed.test/one'); f.tab(11, 2, 'https://changed.test/two');
+  await f.engine.reconcile();
+  assert.equal(f.record(2).id, original.id); assert.equal(f.record(2).folderId, original.folderId);
+  assert.deepEqual(f.record(2).entries.map((entry) => entry.bookmarkId), original.entries.map((entry) => entry.bookmarkId));
+  assert.equal(f.children(f.engine.state.rootId).length, 1);
+});
+
+test('legacy snapshots marked unrecoverable are still reused after extension reload', async () => {
+  const f = fixture(); f.group(); f.tab(10); await f.engine.reconcile(); const original = structuredClone(f.record());
+  f.closeGroup(); await f.engine.reconcile();
+  f.engine.state.records[original.id].recoverable = false; await f.engine.saveState();
+  f.restartBrowser(); f.group(2); f.tab(20, 2, 'https://example.test/10'); await f.engine.reconcile();
+  assert.equal(f.record(2).folderId, original.folderId); assert.equal(f.children(f.engine.state.rootId).length, 1);
+});
+
+test('reload after all URLs and group name change requires explicit original-folder selection instead of duplication', async () => {
+  const f = fixture(); f.group(); f.tab(10); await f.engine.reconcile(); const original = structuredClone(f.record());
+  f.tab(10, 1, 'https://changed.test/completely-different'); f.groups.get(1).title = 'Renamed while paused';
+  f.restartBrowser(); const status = await f.engine.reconcile();
+  assert.equal(status.issues.length, 1); assert.equal(f.children(f.engine.state.rootId).length, 1);
+  assert.equal(f.children(original.folderId)[0].url, original.entries[0].url);
+  await f.engine.resolve(1, original.id); await f.engine.reconcile();
+  assert.equal(f.record().folderId, original.folderId); assert.equal(f.children(f.engine.state.rootId).length, 1);
+  assert.equal(f.children(original.folderId)[0].url, 'https://changed.test/completely-different');
+});
+
+test('new unrelated groups are created after other unique reload associations have resolved, regardless of query order', async () => {
+  const f = fixture(); f.group(); f.tab(10); await f.engine.reconcile(); const oldFolder = f.record().folderId;
+  f.groups.clear(); f.tabs.clear(); f.restartBrowser();
+  f.group(2, 'Fresh'); f.tab(20, 2, 'https://fresh.test/new'); f.group(3); f.tab(30, 3, 'https://example.test/10');
+  const status = await f.engine.reconcile();
+  assert.equal(status.issues.length, 0); assert.equal(f.record(3).folderId, oldFolder);
+  assert.notEqual(f.record(2).folderId, oldFolder); assert.equal(f.children(f.engine.state.rootId).length, 2);
+});
+
+test('two existing identical snapshots require selecting an existing folder and never produce a third automatically', async () => {
+  const f = fixture(); f.group(); f.group(2); f.tab(10); f.tab(20, 2, 'https://example.test/10'); await f.engine.reconcile();
+  const original = structuredClone(f.record());
+  f.closeGroup(1); f.closeGroup(2); await f.engine.reconcile();
+  f.restartBrowser(); f.group(3); f.tab(30, 3, 'https://example.test/10');
+  const status = await f.engine.reconcile();
+  assert.equal(status.issues.length, 1); assert.equal(status.issues[0].candidateIds.length, 2);
+  assert.equal(f.children(f.engine.state.rootId).length, 2);
+  await f.engine.resolve(3, original.id); await f.engine.reconcile();
+  assert.equal(f.record(3).folderId, original.folderId); assert.equal(f.children(f.engine.state.rootId).length, 2);
 });
 
 test('window shutdown snapshot remains eligible for browser session restoration', async () => {

@@ -8,7 +8,7 @@
 - `chrome.storage.local`持久保存组UUID、folder ID、最后成功快照及恢复所需信息。`chrome.storage.session`保存本次浏览器会话的group ID到UUID关联，避免service worker休眠后丢失身份。
 - 每个tab对应一条bookmark，不按URL去重。会话内优先用tab ID定位；恢复后按URL及出现次数匹配原有bookmark。
 - Chrome的group ID和tab ID只在会话内唯一。跨重启通过包含重复次数的URL列表做唯一匹配；列表排序后比较，顺序变化不影响恢复身份，重复次数影响恢复身份。内容变化或完全相同的多个候选无法可靠判定时暂停该组，通过popup明确选择旧folder或新建。组名和部分URL重叠仅用于提示可能需要人工恢复，不会直接建立关联。
-- 恢复候选包括上次打开的组和因窗口关闭保留的快照。已经明确关闭或ungroup的快照不被新group自动接管。安装或重新加载时，从本地持久映射恢复候选；同一会话的跨窗口移动通过完整tab ID集合恢复关联。
+- 恢复候选包括上次打开的组及所有已关闭或ungroup后保留的folder。安装或重新加载时，从本地持久映射恢复候选；同一会话的跨窗口移动、解除后重新分组通过完整tab ID集合恢复关联。
 
 ## 同步和快照
 
@@ -43,6 +43,19 @@
 - 恢复后复用原UUID和folder ID，绑定新group ID、新tab ID到原bookmark ID。自动同步关闭时，恢复只创建tabs/group和关联，不修改现有bookmarks。
 - 颜色作为本地元数据保存，在同步和已关联group的颜色事件中记录。旧版本未记录颜色的folder提示后使用灰色。颜色不写普通bookmark节点。
 - 已打开的folder关联不能重复恢复，判断采用实时group检测。恢复失败时只关闭本次创建的tabs，保留原folder。子folder保持原结构，不展开进group。
+
+## v1.1.1单个group只保留一个folder
+
+用户明确不需要为同一个group保留多份快照。当前快照仍是原folder的最后成功内容，不创建历史版本。已复现旧规则的问题：明确关闭或ungroup后，旧record被排除在恢复候选之外，再次通过Chrome或手动打开同样的group会被当成新group并创建第二个folder。
+
+- 所有未关联的旧record，包括旧版标记为不可恢复的关闭快照，参与后续关联恢复；无需用户清空本地数据。
+- 同一会话内完整tab ID集合能够唯一对应时，复用原UUID和folder，即使解除后先完成了一次同步，或URL和名称随后变化。
+- 其余情况按包含重复次数的完整URL列表唯一匹配，仍同时检查所有打开group对同一folder的竞争。每个folder最多关联一个打开group；实际同时存在的两个同名group继续分别保存。
+- 旧folder的名称相同或URL部分重叠，但完整内容无法唯一对应时，暂停关联，要求用户明确选择旧folder或确认这是独立的新group。不能默认选中「新建独立目录」。
+- 重新加载扩展后，旧的打开group尚未找回关联时，即使它改名且全部URL改变，也先要求选择关联，不能静默创建第二个folder。纯粹重复同步或重新加载、内容不变时应自动复用原UUID、folder ID和bookmark ID。
+- 已产生的两个folder可能来自同一group，也可能是两个真实group。未读取用户的实际书签内容前，不能自动合并或删除。存在多个候选时可选择其中一个继续同步，不再自动创建第三份。
+
+验证重点：重复同步、关闭/解除后重新打开、旧版本关闭record的恢复、扩展重新加载及浏览器重启均复用同一folder；保留同URL多tab和同时存在的同名独立groups；冲突不创建新folder。
 
 ## 参考
 

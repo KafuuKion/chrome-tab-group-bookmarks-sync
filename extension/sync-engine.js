@@ -37,7 +37,7 @@ export class SyncEngine {
     const sessionData = await this.api.storage.session.get(SESSION_KEY);
     this.session = sessionData[SESSION_KEY];
     if (!this.session) {
-      this.session = { epoch: this.uuid(), bindings: {}, recovery: Object.values(this.state.records).filter((record) => record.status === 'active' || record.recoverable).map((record) => record.id), pending: {}, issues: {} };
+      this.session = { epoch: this.uuid(), bindings: {}, recovery: Object.values(this.state.records).filter((record) => record.status === 'active' || record.status === 'snapshot').map((record) => record.id), pending: {}, issues: {} };
       await this.saveSession();
     }
   }
@@ -145,7 +145,7 @@ export class SyncEngine {
   async archive(record) {
     await this.rollback(record);
     record.status = 'snapshot';
-    record.recoverable = this.closingWindows.has(record.windowId);
+    delete record.recoverable; // Legacy versions excluded explicitly closed groups from recovery.
     await this.saveState();
   }
   async bind(groupId, record) {
@@ -178,14 +178,12 @@ export class SyncEngine {
           const current = await this.currentGroup(group.id);
           if (current) live.set(String(group.id), current);
         }
-        // A removal event followed by re-creation with surviving tabs is a window move.
-        const moveCandidates = new Set();
+        // Missing groups keep their original folder, which remains eligible for later reuse.
         for (const [groupId, recordId] of Object.entries(this.session.bindings)) {
           const record = this.state.records[recordId];
           const current = live.get(groupId);
           const removedAndReused = this.removedGroups.has(Number(groupId)) && current?.entries && !current.entries.some((entry) => record.entries.some((old) => old.tabId === entry.tabId));
           if (!current || removedAndReused) {
-            if (!this.closingWindows.has(record.windowId)) moveCandidates.add(recordId);
             await this.archive(record);
             delete this.session.bindings[groupId];
             delete this.session.pending[groupId];
@@ -195,13 +193,14 @@ export class SyncEngine {
         this.removedGroups.clear();
         for (const id of Object.keys(this.session.issues)) if (!live.has(id)) delete this.session.issues[id];
         const claimed = new Set(Object.values(this.session.bindings));
+        const available = Object.values(this.state.records).filter((record) => !claimed.has(record.id) && (record.status === 'snapshot' || this.session.recovery.includes(record.id)));
         const unbound = [...live.entries()].filter(([id]) => !this.session.bindings[id]);
         // Resolve all candidates against the whole live set, so the first group cannot steal an ambiguous folder.
         const choices = new Map();
         for (const [id, current] of unbound) {
           if (!current.entries) continue;
-          const moved = Object.values(this.state.records).filter((record) => !claimed.has(record.id) && record.epoch === this.session.epoch && ((record.status === 'active' && record.groupId === Number(id)) || (moveCandidates.has(record.id) && record.entries.length === current.entries.length && record.entries.every((old) => current.entries.some((entry) => entry.tabId === old.tabId)))));
-          const matching = this.session.recovery.map((recordId) => this.state.records[recordId]).filter((record) => record && !claimed.has(record.id) && record.entries.length && signature(record.entries) === signature(current.entries));
+          const moved = Object.values(this.state.records).filter((record) => !claimed.has(record.id) && record.epoch === this.session.epoch && ((record.status === 'active' && record.groupId === Number(id)) || (record.status === 'snapshot' && record.entries.length === current.entries.length && record.entries.every((old) => current.entries.some((entry) => entry.tabId === old.tabId)))));
+          const matching = available.filter((record) => record.entries.length && signature(record.entries) === signature(current.entries));
           choices.set(id, moved.length ? moved : matching);
         }
         for (const [id, current] of unbound) {
@@ -210,10 +209,14 @@ export class SyncEngine {
           const competitors = candidates.length === 1 ? [...choices.values()].filter((list) => list.some((record) => record.id === candidates[0].id)).length : 0;
           if (candidates.length === 1 && competitors === 1) {
             await this.bind(id, candidates[0]);
-          } else if (candidates.length || this.session.issues[id] || this.session.recovery.some((recordId) => {
-            const old = this.state.records[recordId];
-            return old && (old.title === (current.group.title || '') || old.entries.some((entry) => current.entries.some((tab) => tab.url === entry.url)));
-          })) {
+          }
+        }
+        for (const [id, current] of unbound) {
+          if (this.session.bindings[id] || !current.entries || this.closingWindows.has(current.group.windowId)) continue;
+          const candidates = choices.get(id) || [];
+          if (candidates.length || this.session.issues[id] || available.some((old) => !Object.values(this.session.bindings).includes(old.id) && (old.status === 'active' || old.title === (current.group.title || '') || old.entries.some((entry) => current.entries.some((tab) => tab.url === entry.url))))) {
+            // After reload, changed URLs and a renamed group can erase all matching clues.
+            // An unmatched previously active record requires an explicit choice before creating another folder.
             this.session.issues[id] = { groupId: Number(id), title: folderTitle(current.group.title), tabCount: current.entries.length, candidateIds: candidates.map((record) => record.id) };
           } else {
             await this.createRecord(id, current.group.title);

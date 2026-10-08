@@ -35,6 +35,10 @@ async function launch(extra = []) {
   context = await chromium.launchPersistentContext(profile, { ...options, args: [...options.args, ...extra] });
   const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker', { timeout: 20_000 });
   const extensionId = new URL(worker.url()).host;
+  const management = await context.newPage();
+  await management.goto('chrome://extensions');
+  await management.evaluate(() => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
+  await management.close();
   popup = await context.newPage();
   popup.on('pageerror', (error) => evidence.runtimeErrors.push(String(error)));
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
@@ -62,6 +66,25 @@ async function makeGroup(paths, title = 'Research') {
     await chrome.tabGroups.update(groupId, { title });
     return { groupId, tabIds: tabs.map((tab) => tab.id) };
   }, { urls: paths.map((path) => `${base}${path}`), title });
+}
+async function reloadExtension() {
+  const url = popup.url();
+  await popup.evaluate(() => chrome.runtime.reload()).catch((error) => {
+    if (!/Execution context was destroyed|Target page|Extension context invalidated/.test(String(error))) throw error;
+  });
+  // Chrome closes extension views on reload; opening a new view wakes its lazy worker.
+  if (!popup.isClosed()) await popup.close();
+  popup = await context.newPage();
+  popup.on('pageerror', (error) => evidence.runtimeErrors.push(String(error)));
+  const deadline = Date.now() + 10_000;
+  while (true) {
+    try { await popup.goto(url); break; }
+    catch (error) {
+      if (!String(error).includes('ERR_BLOCKED_BY_CLIENT') || Date.now() >= deadline) throw error;
+      await new Promise((done) => setTimeout(done, 200));
+    }
+  }
+  await status();
 }
 function pass(name, detail) { evidence.checks.push({ name, result: 'passed', detail }); console.log(`PASS ${name}`); }
 
@@ -241,6 +264,8 @@ try {
     await popup.locator('#sync').click();
     await popup.waitForFunction(() => !document.getElementById('sync').disabled);
     assert.equal(await popup.locator('.issue').count(), 2);
+    assert.equal(await popup.locator('.issue button').first().isDisabled(), true);
+    assert.equal(await popup.locator('.issue select').first().inputValue(), '__choose__');
     await popup.locator('body').screenshot({ path: resolve(data, 'popup-recovery.png') });
     await popup.locator('.issue select').first().selectOption(identicalRecord.id);
     await popup.locator('.issue button').first().click();
@@ -258,6 +283,69 @@ try {
   assert.equal((await record(newGroup.id)).folderId, restartFolder);
   await cdp.detach();
   pass('真实worker停止后事件唤醒，session映射继续有效');
+
+  const single = await makeGroup(['/single-folder-a', '/single-folder-a', '/single-folder-b'], 'Single folder');
+  const singleRecord = await waitFor(async () => (await record(single.groupId))?.entries.length === 3 && (await record(single.groupId)), '单folder测试组同步');
+  const originalBookmarkIds = (await entries(singleRecord.folderId)).map((entry) => entry.id);
+  const folderCount = (await entries((await status()).rootId)).filter((node) => !node.url).length;
+  for (let i = 0; i < 2; i += 1) {
+    await popup.locator('#sync').click();
+    await popup.waitForFunction(() => !document.getElementById('sync').disabled);
+    const previousEpoch = (await snapshot()).session.tabGroupBookmarkSession.epoch;
+    await reloadExtension();
+    await waitFor(async () => (await record(single.groupId))?.folderId === singleRecord.folderId, '真实扩展重新加载恢复原folder');
+    assert.notEqual((await snapshot()).session.tabGroupBookmarkSession.epoch, previousEpoch);
+    assert.equal((await record(single.groupId)).id, singleRecord.id);
+    assert.deepEqual((await entries(singleRecord.folderId)).map((entry) => entry.id), originalBookmarkIds);
+    assert.equal((await entries((await status()).rootId)).filter((node) => !node.url).length, folderCount);
+  }
+  pass('重复同步及两次真实扩展reload保留唯一UUID、folder和重复URL的原bookmark ID');
+
+  let reopened = single;
+  for (let i = 0; i < 2; i += 1) {
+    await popup.evaluate((ids) => chrome.tabs.remove(ids), reopened.tabIds);
+    await waitFor(async () => (await snapshot()).local.tabGroupBookmarkSync.records[singleRecord.id].status === 'snapshot', '明确关闭后保留原folder');
+    reopened = await makeGroup(['/single-folder-a', '/single-folder-a', '/single-folder-b'], 'Single folder');
+    await waitFor(async () => (await record(reopened.groupId))?.entries.every((entry) => reopened.tabIds.includes(entry.tabId)), '关闭后新group ID重新关联并同步');
+    assert.equal((await record(reopened.groupId)).folderId, singleRecord.folderId);
+    assert.equal((await record(reopened.groupId)).id, singleRecord.id);
+    assert.deepEqual((await entries(singleRecord.folderId)).map((entry) => entry.id), originalBookmarkIds);
+    assert.equal((await entries((await status()).rootId)).filter((node) => !node.url).length, folderCount);
+  }
+  pass('明确关闭后以新Chrome group/tab ID重建两次，复用原folder及重复bookmark ID');
+
+  await popup.evaluate((ids) => chrome.tabs.ungroup(ids), reopened.tabIds);
+  await waitFor(async () => (await snapshot()).local.tabGroupBookmarkSync.records[singleRecord.id].status === 'snapshot', '解除后独立一次扫描存档');
+  const regroupedId = await popup.evaluate(async (ids) => { const id = await chrome.tabs.group({ tabIds: ids }); await chrome.tabGroups.update(id, { title: 'Single folder regrouped' }); return id; }, reopened.tabIds);
+  await waitFor(async () => (await record(regroupedId))?.folderId === singleRecord.folderId, '同一批tab重新分组复用folder');
+  assert.equal((await entries((await status()).rootId)).filter((node) => !node.url).length, folderCount);
+  pass('解除后经过扫描，再对原tabs分组和改名，仍更新同一个folder');
+
+  const beforePausedRename = await entries(singleRecord.folderId);
+  await popup.locator('#auto-sync').uncheck();
+  await waitFor(async () => !(await status()).settings.autoSync, '改名与全部导航前暂停');
+  await popup.evaluate(async ({ id, tabIds, base }) => {
+    await chrome.tabGroups.update(id, { title: 'All content changed while paused' });
+    for (let i = 0; i < tabIds.length; i += 1) await chrome.tabs.update(tabIds[i], { url: `${base}/all-new-${i}` });
+  }, { id: regroupedId, tabIds: reopened.tabIds, base });
+  await waitFor(async () => (await popup.evaluate((id) => chrome.tabs.query({ groupId: id }), regroupedId)).every((tab) => tab.url?.includes('/all-new-')), '全部导航提交后reload');
+  await reloadExtension();
+  await popup.locator('#sync').click();
+  await popup.waitForFunction(() => !document.getElementById('sync').disabled);
+  await waitFor(async () => (await status()).issues.some((issue) => issue.groupId === regroupedId), 'reload全部线索改变后先提示关联');
+  assert.deepEqual(await entries(singleRecord.folderId), beforePausedRename);
+  assert.equal((await entries((await status()).rootId)).filter((node) => !node.url).length, folderCount);
+  const changedIssue = popup.locator('.issue').filter({ hasText: 'All content changed while paused' });
+  assert.equal(await changedIssue.locator('button').isDisabled(), true);
+  assert.equal(await changedIssue.locator('select').inputValue(), '__choose__');
+  await popup.locator('body').screenshot({ path: resolve(data, 'popup-single-folder.png') });
+  await changedIssue.locator('select').selectOption(singleRecord.id);
+  await changedIssue.locator('button').click();
+  await waitFor(async () => (await record(regroupedId))?.entries.every((entry) => entry.url.includes('/all-new-')), '明确选择旧folder继续同步');
+  assert.equal((await record(regroupedId)).folderId, singleRecord.folderId);
+  assert.equal((await entries((await status()).rootId)).filter((node) => !node.url).length, folderCount);
+  assert.equal((await status()).settings.autoSync, false);
+  pass('暂停时组名和所有URL改变后真实reload，先选择原folder，不默认新建或累积目录');
 
   await popup.locator('#sync').click();
   await popup.waitForFunction(() => !document.getElementById('sync').disabled);

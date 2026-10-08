@@ -37,7 +37,7 @@ function render(status, { settings = false } = {}) {
     item.append(name, detail);
     $('group-list').append(item);
   }
-  $('summary').textContent = `${status.activeCount}个组已关联，${status.snapshotCount}个快照已保留${status.pending ? '，正在等待成员变化稳定' : ''}。`;
+  $('summary').textContent = `${status.activeCount}个组已关联，${status.snapshotCount}个已关闭组的folder已保留${status.pending ? '，正在等待成员变化稳定' : ''}。`;
   $('last-sync').textContent = status.lastSync ? `最近同步：${new Date(status.lastSync).toLocaleString()}` : '尚未完成首次同步。';
   $('error').hidden = !status.error;
   $('error').textContent = status.error || '';
@@ -65,13 +65,19 @@ function render(status, { settings = false } = {}) {
     label.textContent = `${issue.title}（${issue.tabCount}个tab，group ID ${issue.groupId}）`;
     const select = document.createElement('select');
     select.setAttribute('aria-label', `${issue.title}对应的书签目录`);
-    select.add(new Option('新建独立目录', ''));
+    const placeholder = new Option('请选择原folder，或确认这是独立的新group', '__choose__');
+    placeholder.disabled = true;
+    select.add(placeholder);
+    select.value = '__choose__';
     for (const folder of status.folders.filter((item) => !item.active)) {
       const match = issue.candidateIds.includes(folder.id) ? '内容匹配，' : '';
       select.add(new Option(`${folder.title}（${match}${folder.tabCount}条，目录ID ${folder.folderId || '待创建'}）${folder.sampleUrl}`, folder.id));
     }
+    select.add(new Option('这是独立的新group，创建新folder', ''));
     const button = document.createElement('button');
     button.textContent = '确认关联并同步';
+    button.disabled = true;
+    select.addEventListener('change', () => { button.disabled = select.value === '__choose__'; });
     button.addEventListener('click', async () => {
       button.disabled = true;
       try { render(await request({ type: 'resolve', groupId: issue.groupId, recordId: select.value })); }

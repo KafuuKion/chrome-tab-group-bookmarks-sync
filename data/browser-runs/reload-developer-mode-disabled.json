@@ -1,0 +1,239 @@
+{
+  "startedAt": "2026-10-08T04:01:44.558Z",
+  "attempts": [
+    {
+      "at": 1791432105906,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432106111,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432106322,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432106535,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432106747,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432106956,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432107167,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432107373,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432107580,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432107788,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432107994,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432108201,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432108408,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432108617,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432108827,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432109035,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432109245,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432109454,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432109662,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432109870,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432110077,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432110282,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432110492,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432110696,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432110900,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432111113,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432111319,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432111530,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432111734,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    },
+    {
+      "at": 1791432111941,
+      "error": "Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\nCall log:\n\u001b[2m  - navigating to \"chrome-extension://mlgcgenfcljopcehkhkkbodkmoaoembe/popup.html\", waiting until \"load\"\u001b[22m\n"
+    }
+  ],
+  "before": {
+    "reply": {
+      "ok": true,
+      "status": {
+        "rootId": null,
+        "activeCount": 0,
+        "snapshotCount": 0,
+        "pending": 0,
+        "issues": [],
+        "folders": [],
+        "detectedGroups": [],
+        "detectionError": null,
+        "settings": {
+          "autoSync": false,
+          "scanSeconds": 60
+        }
+      }
+    },
+    "session": {
+      "tabGroupBookmarkSession": {
+        "bindings": {},
+        "epoch": "f0e6376d-34a6-4b13-9b0d-e5cdbfd2efad",
+        "issues": {},
+        "pending": {},
+        "recovery": []
+      }
+    }
+  },
+  "management": {
+    "extensions": [
+      {
+        "canUploadAsAccountExtension": false,
+        "commands": [],
+        "dependentExtensions": [],
+        "description": "将Chrome原生标签组持续同步到书签，整组关闭后保留最后快照。",
+        "disableReasons": {
+          "blockedByPolicy": false,
+          "corruptInstall": false,
+          "custodianApprovalRequired": false,
+          "parentDisabledPermissions": false,
+          "publishedInStoreRequired": false,
+          "reloading": false,
+          "suspiciousInstall": false,
+          "unsupportedDeveloperExtension": true,
+          "unsupportedManifestVersion": false,
+          "updateRequired": false
+        },
+        "errorCollection": {
+          "isActive": false,
+          "isEnabled": false
+        },
+        "fileAccess": {
+          "isActive": true,
+          "isEnabled": true
+        },
+        "fileAccessPendingChange": false,
+        "homePage": {
+          "specified": false,
+          "url": ""
+        },
+        "iconUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABOklEQVR4nOzaMYqDQBiG4c9xCput0ixZ77CFF0gpWO4lBPvgGfYE2tjtCfYCHkCExTOsXaotVFDcGUyTYrMBJ/kd+B8QJBGZ10xkipFQ4jh+cV33XZ0e1LHHtrXqKKdpOmZZ9u2cB/+lPtzBLicV8SrPT962wWs7PXaJZdrY6qADtj7nr9kLWI4DqHEANQ6gxgHUrA+QMMRxHHied/P1fd9jnmesZSwgDENEUXTz9UVRoK5rrGUsoOs6jON4eXO53F4/abV2v/huGAaY4CRJsv53/EOapvB9H03TIM9z3AO/hahxADUOoMYB1DiAGi+nrzGxXP7PXRdzj8D/AWocQI0DqHEANQ6gxgHUdEALe7U6oIS9SqF3faiTE+yjN3sc3aqqfoIg+BBCPGPZ9PGEbdNT/lMN/k1vt/kFAAD//44N8ycAAAAGSURBVAMAXJRTY4iO9S0AAAAASUVORK5CYII=",
+        "id": "mlgcgenfcljopcehkhkkbodkmoaoembe",
+        "incognitoAccess": {
+          "isActive": false,
+          "isEnabled": false
+        },
+        "incognitoAccessPendingChange": false,
+        "installWarnings": [],
+        "isAffectedByMV2Deprecation": false,
+        "isCommandRegistrationHandledExternally": false,
+        "location": "UNPACKED",
+        "manifestErrors": [],
+        "manifestHomePageUrl": "",
+        "mustRemainInstalled": false,
+        "name": "Tab Group Bookmarks Sync",
+        "offlineEnabled": false,
+        "path": "/Users/kion_ct/Documents/Dev/Chrome-tab-group-bookmarks-sync/extension",
+        "permissions": {
+          "simplePermissions": [
+            {
+              "message": "閲覧履歴の読み取り",
+              "submessages": []
+            },
+            {
+              "message": "ブックマークの読み取りと変更",
+              "submessages": []
+            },
+            {
+              "message": "タブグループの表示と管理",
+              "submessages": []
+            }
+          ]
+        },
+        "prettifiedPath": "~/書類/Dev/Chrome-tab-group-bookmarks-sync/extension",
+        "runtimeErrors": [],
+        "runtimeWarnings": [],
+        "showAccessRequestsInToolbar": true,
+        "showSafeBrowsingAllowlistWarning": false,
+        "state": "DISABLED",
+        "type": "EXTENSION",
+        "updateUrl": "",
+        "userMayModify": true,
+        "userScriptsAccess": {
+          "isActive": false,
+          "isEnabled": false
+        },
+        "version": "1.1.1",
+        "views": [],
+        "webStoreUrl": ""
+      }
+    ]
+  },
+  "result": "failed",
+  "finishedAt": "2026-10-08T04:01:52.233Z"
+}
