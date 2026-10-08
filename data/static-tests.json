@@ -1,0 +1,32 @@
+{
+  "timestamp": "2026-10-08T02:52:49.198Z",
+  "node": "v24.19.0",
+  "checks": [
+    {
+      "args": [
+        "scripts/check.mjs"
+      ],
+      "exitCode": 0,
+      "stdout": "Manifest、权限、本地数据处理、JavaScript语法检查通过。\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "--test",
+        "tests/sync-engine.test.js"
+      ],
+      "exitCode": 0,
+      "stdout": "✔ installation reads all groups in multiple windows, keeps duplicate URLs and unnamed groups (2.616708ms)\n✔ adds tabs and updates committed URL/title by tab ID without changing bookmark ID (0.379375ms)\n✔ tab removal and moving between groups delete only after the source group stays alive (1.068541ms)\n✔ group rename updates folder; color/collapse changes produce zero bookmark writes (0.311958ms)\n✔ close preserves the last successful snapshot (0.314958ms)\n✔ ungroup preserves the last successful snapshot (0.2475ms)\n✔ last tab close preserves the last successful snapshot (0.206542ms)\n✔ window close preserves the last successful snapshot (0.503166ms)\n✔ whole-group close after an initial partial contraction keeps the full snapshot (0.229292ms)\n✔ group disappearance during destructive writes rolls back the complete previous snapshot (0.423708ms)\n✔ worker suspension retains session mappings even after URL changes (0.220959ms)\n✔ browser restart remaps new group/tab IDs, keeps duplicate occurrences and existing folders (0.405417ms)\n✔ identical restored groups do not steal folders; explicit recovery assigns each once (0.6385ms)\n✔ changed restored content is never automatically identified using name alone (0.293916ms)\n✔ same-name unrelated folder is not taken over; bookmark order follows tab order (0.207708ms)\n✔ group move across windows keeps its persistent folder via surviving tab IDs (0.23775ms)\n✔ lost URL while loading defers synchronization and does not delete an existing entry (0.132125ms)\n✔ incognito groups are excluded (0.039291ms)\n✔ manual bookmark changes repaired, user subfolders preserved, deleted group folder rebuilt (0.309583ms)\n✔ transient write error leaves a journal, worker resumes and converges without duplicate bookmarks (0.382292ms)\n✔ creation intent recovers a folder after a crash between API creation and state checkpoint (0.385416ms)\n✔ concurrent requests are serialized and leave one mapped folder (0.244667ms)\n✔ closing an old group and creating an identical new group preserves the old snapshot independently (0.225292ms)\n✔ window shutdown snapshot remains eligible for browser session restoration (0.610625ms)\n✔ a crash after record creation but before session binding does not create a second record (0.171625ms)\n✔ a browser restart rolls back an unfinished transaction even if the group was never restored (0.204458ms)\n✔ a transient storage-session read error can be retried in the same worker (0.145667ms)\nℹ tests 27\nℹ suites 0\nℹ pass 27\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 49.078666\n",
+      "stderr": ""
+    }
+  ],
+  "extensionSha256": {
+    "background.js": "6bc9d7b4ee22c78523880eed5ec652d71b510ff5266dd361456e0431c74c1e2a",
+    "manifest.json": "b96710e35ea1bbe746ac49b0d0ca618cf3cb10478d827b731a5e32a4bf6fd26d",
+    "popup.css": "84c2b4d8bcc1e2428f1b539cec21b1fd8736ea139eb4c6fc485746152a3ca875",
+    "popup.html": "5c468782a9ef42fc9985af5b8e4203036aa821b9a95c6c5d3d7fdf8deb8dbd50",
+    "popup.js": "73c59b8848a1e0e43b4b42049853f9b4d37a812750491d1fc08c332d7f939158",
+    "sync-engine.js": "46ddea5718e94d62bdcbc1aa088d51c6d90938988f3bf4a30dd2ca01557c2494"
+  },
+  "result": "passed"
+}

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>标签组书签同步</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <h1>标签组书签同步</h1>
+  <p id="summary" role="status">正在读取状态…</p>
+  <p id="last-sync"></p>
+  <p id="error" role="alert" hidden></p>
+  <div class="buttons"><button id="sync">立即同步</button><button id="bookmarks">打开书签目录</button></div>
+  <section id="issues" hidden><h2>恢复关联</h2><p>Chrome重启后无法唯一识别这些组。请选择对应的旧目录，或新建目录。选择旧目录后，其直接书签将以当前group为准。</p><div id="issue-list"></div></section>
+  <p class="hint">自动同步到Tab Group Sync。整组关闭或ungroup保留最后快照。颜色和折叠状态忽略。</p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

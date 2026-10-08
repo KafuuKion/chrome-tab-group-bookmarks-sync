@@ -1,0 +1,181 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const modulePath = process.env.PLAYWRIGHT_MODULE || 'playwright';
+let chromium;
+try { ({ chromium } = require(modulePath)); }
+catch { throw new Error('请设置PLAYWRIGHT_MODULE为已有Playwright模块路径。无需为扩展安装任何依赖。'); }
+const extension = fileURLToPath(new URL('../extension/', import.meta.url));
+const data = fileURLToPath(new URL('../data/', import.meta.url));
+mkdirSync(data, { recursive: true });
+// A unique profile per run prevents an old test result from contaminating a rerun.
+const profile = resolve(data, 'browser-profile', String(Date.now()));
+const executable = process.env.CHROMIUM_EXECUTABLE || chromium.executablePath();
+assert.ok(existsSync(executable), '请设置CHROMIUM_EXECUTABLE为Chrome for Testing/Chromium可执行文件路径。');
+const evidence = { startedAt: new Date().toISOString(), executable, profile, checks: [], runtimeErrors: [], extensionSha256: {} };
+for (const file of readdirSync(extension)) evidence.extensionSha256[file] = createHash('sha256').update(readFileSync(resolve(extension, file))).digest('hex');
+const server = createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  const path = new URL(req.url, 'http://localhost').pathname;
+  res.end(`<!doctype html><title>Test ${path}</title><h1>Local test ${path}</h1>`);
+});
+await new Promise((done) => server.listen(0, '127.0.0.1', done));
+const base = `http://127.0.0.1:${server.address().port}`;
+let context;
+let popup;
+const options = { executablePath: executable, channel: 'chromium', headless: process.env.HEADED !== '1', ignoreDefaultArgs: ['--disable-extensions'], args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--no-first-run', '--no-default-browser-check', '--disable-background-networking'] };
+async function launch(extra = []) {
+  context = await chromium.launchPersistentContext(profile, { ...options, args: [...options.args, ...extra] });
+  const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker', { timeout: 20_000 });
+  const extensionId = new URL(worker.url()).host;
+  popup = await context.newPage();
+  popup.on('pageerror', (error) => evidence.runtimeErrors.push(String(error)));
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  return worker;
+}
+async function status() { return popup.evaluate(async () => { const reply = await chrome.runtime.sendMessage({ type: 'status' }); if (!reply.ok) throw new Error(reply.error); return reply.status; }); }
+async function waitFor(check, label, timeout = 15_000) {
+  const deadline = Date.now() + timeout;
+  let last;
+  while (Date.now() < deadline) {
+    last = await check();
+    if (last) return last;
+    await new Promise((done) => setTimeout(done, 200));
+  }
+  throw new Error(`等待超时：${label}；状态=${JSON.stringify(await status())}`);
+}
+async function snapshot() { return popup.evaluate(async () => ({ local: await chrome.storage.local.get('tabGroupBookmarkSync'), session: await chrome.storage.session.get('tabGroupBookmarkSession'), groups: await chrome.tabGroups.query({}), bookmarks: await chrome.bookmarks.getTree() })); }
+async function entries(folderId) { return popup.evaluate((id) => chrome.bookmarks.getChildren(id), folderId); }
+async function record(groupId) { return popup.evaluate(async (id) => { const local = (await chrome.storage.local.get('tabGroupBookmarkSync')).tabGroupBookmarkSync; const session = (await chrome.storage.session.get('tabGroupBookmarkSession')).tabGroupBookmarkSession; return local?.records[session?.bindings[id]]; }, groupId); }
+async function makeGroup(paths, title = 'Research') {
+  return popup.evaluate(async ({ urls, title }) => {
+    const tabs = [];
+    for (const url of urls) tabs.push(await chrome.tabs.create({ url, active: false }));
+    const groupId = await chrome.tabs.group({ tabIds: tabs.map((tab) => tab.id) });
+    await chrome.tabGroups.update(groupId, { title });
+    return { groupId, tabIds: tabs.map((tab) => tab.id) };
+  }, { urls: paths.map((path) => `${base}${path}`), title });
+}
+function pass(name, detail) { evidence.checks.push({ name, result: 'passed', detail }); console.log(`PASS ${name}`); }
+
+try {
+  await launch();
+  evidence.browserVersion = context.browser()?.version() || await popup.evaluate(() => navigator.userAgent);
+  const first = await makeGroup(['/same', '/same']);
+  const second = await makeGroup(['/other']);
+  const folder1 = await waitFor(async () => (await record(first.groupId))?.entries.length === 2 && (await record(first.groupId)).folderId, '两个重复URL同步');
+  const folder2 = await waitFor(async () => (await record(second.groupId))?.folderId, '同名组同步');
+  assert.notEqual(folder1, folder2);
+  assert.equal((await entries(folder1)).length, 2);
+  pass('读取原生组、同名组独立目录、同URL多条保留', { folder1, folder2 });
+
+  const newTab = await popup.evaluate(async ({ groupId, url }) => { const tab = await chrome.tabs.create({ url, active: false }); await chrome.tabs.group({ groupId, tabIds: [tab.id] }); return tab.id; }, { groupId: first.groupId, url: `${base}/added` });
+  await waitFor(async () => (await entries(folder1)).length === 3, '新增tab');
+  pass('tabs事件自动新增书签');
+  const beforeNavigation = (await record(first.groupId)).entries.find((entry) => entry.tabId === newTab).bookmarkId;
+  await popup.evaluate(({ id, url }) => chrome.tabs.update(id, { url }), { id: newTab, url: `${base}/navigated` });
+  await waitFor(async () => (await entries(folder1)).some((entry) => entry.url === `${base}/navigated` && entry.title === 'Test /navigated'), 'URL和title变化');
+  assert.equal((await record(first.groupId)).entries.find((entry) => entry.tabId === newTab).bookmarkId, beforeNavigation);
+  const tabPage = context.pages().find((page) => page.url() === `${base}/navigated`);
+  assert.ok(tabPage);
+  await tabPage.evaluate(() => { document.title = 'Changed without navigation'; });
+  await waitFor(async () => (await entries(folder1)).some((entry) => entry.title === 'Changed without navigation'), '单独title变化');
+  pass('URL及单独title变化自动更新原书签');
+
+  await popup.evaluate((id) => chrome.tabGroups.update(id, { title: 'Renamed', color: 'red', collapsed: true }), first.groupId);
+  await waitFor(async () => (await popup.evaluate((id) => chrome.bookmarks.get(id), folder1))[0].title === 'Renamed', 'group改名');
+  assert.equal((await entries(folder1)).length, 3);
+  pass('group改名同步，颜色和折叠忽略');
+
+  await popup.evaluate((id) => chrome.tabs.ungroup(id), newTab);
+  await waitFor(async () => (await entries(folder1)).length === 2, 'tab移出group后删除');
+  await popup.evaluate((id) => chrome.tabs.remove(id), first.tabIds[0]);
+  await waitFor(async () => (await entries(folder1)).length === 1, '关闭tab后删除');
+  pass('tab移出和关闭后自动删除');
+
+  const lastSnapshot = await entries(folder1);
+  await popup.evaluate((id) => chrome.tabs.remove(id), first.tabIds[1]);
+  await waitFor(async () => (await status()).snapshotCount >= 1, '最后一个tab关闭保留');
+  assert.deepEqual(await entries(folder1), lastSnapshot);
+  const secondSnapshot = await entries(folder2);
+  await popup.evaluate((id) => chrome.tabs.ungroup(id), second.tabIds);
+  await waitFor(async () => (await status()).snapshotCount >= 2, '整个group ungroup保留');
+  assert.deepEqual(await entries(folder2), secondSnapshot);
+  const third = await makeGroup(['/bulk-a', '/bulk-b', '/bulk-c'], 'Bulk close');
+  const folder3 = await waitFor(async () => (await record(third.groupId))?.entries.length === 3 && (await record(third.groupId)).folderId, 'bulk组同步');
+  const thirdSnapshot = await entries(folder3);
+  await popup.evaluate((ids) => chrome.tabs.remove(ids), third.tabIds);
+  await waitFor(async () => (await status()).snapshotCount >= 3, '整组同时关闭');
+  assert.deepEqual(await entries(folder3), thirdSnapshot);
+  pass('最后tab关闭、整组关闭及ungroup均保留快照');
+
+  const restartGroup = await makeGroup(['/restart-a', '/restart-a', '/restart-b'], 'Restart');
+  const restartFolder = await waitFor(async () => (await record(restartGroup.groupId))?.entries.length === 3 && (await record(restartGroup.groupId)).folderId, '重启前组同步');
+  const restartIds = (await entries(restartFolder)).map((entry) => entry.id);
+  const identical1 = await makeGroup(['/ambiguous'], 'Identical');
+  const identical2 = await makeGroup(['/ambiguous'], 'Identical');
+  const identicalRecord = await waitFor(async () => (await record(identical1.groupId))?.folderId && (await record(identical1.groupId)), '相同内容组1同步');
+  await waitFor(async () => (await record(identical2.groupId))?.folderId, '相同内容组2同步');
+  evidence.beforeRestart = await snapshot();
+  await popup.close();
+  await context.close(); context = null;
+  await launch(['--restore-last-session']);
+  let restored = await popup.evaluate(() => chrome.tabGroups.query({}));
+  const nativeRestore = restored.some((group) => group.title === 'Restart');
+  if (!nativeRestore) { await makeGroup(['/restart-a', '/restart-a', '/restart-b'], 'Restart'); restored = await popup.evaluate(() => chrome.tabGroups.query({})); }
+  const newGroup = restored.find((group) => group.title === 'Restart');
+  await waitFor(async () => (await record(newGroup.id))?.folderId === restartFolder, 'Chrome进程重启后恢复folder关联');
+  assert.deepEqual((await entries(restartFolder)).map((entry) => entry.id), restartIds);
+  pass('浏览器进程重启后恢复持久映射和重复书签ID', { nativeSessionRestored: nativeRestore, previousGroupId: restartGroup.groupId, restoredGroupId: newGroup.id });
+
+  if (nativeRestore) {
+    await waitFor(async () => (await status()).issues.length === 2, '相同内容组暂停自动恢复');
+    await popup.locator('#sync').click();
+    await popup.waitForFunction(() => !document.getElementById('sync').disabled);
+    assert.equal(await popup.locator('.issue').count(), 2);
+    await popup.locator('body').screenshot({ path: resolve(data, 'popup-recovery.png') });
+    await popup.locator('.issue select').first().selectOption(identicalRecord.id);
+    await popup.locator('.issue button').first().click();
+    await waitFor(async () => (await status()).issues.length === 0 && (await status()).activeCount === 3, '确认旧目录后恢复全部关联');
+    pass('真实重启恢复冲突提示及选择旧folder后同步');
+  }
+
+  const cdp = await context.newCDPSession(popup);
+  const targets = await cdp.send('Target.getTargets');
+  const target = targets.targetInfos.find((item) => item.type === 'service_worker' && item.url.endsWith('/background.js'));
+  assert.ok(target, '应有真实扩展worker target');
+  await cdp.send('Target.closeTarget', { targetId: target.targetId });
+  await popup.evaluate(({ id, url }) => chrome.tabs.update(id, { url }), { id: (await popup.evaluate((id) => chrome.tabs.query({ groupId: id }), newGroup.id))[0].id, url: `${base}/after-worker-stop` });
+  await waitFor(async () => (await entries(restartFolder)).some((item) => item.url === `${base}/after-worker-stop`), 'worker停止后由tabs事件唤醒并同步');
+  assert.equal((await record(newGroup.id)).folderId, restartFolder);
+  await cdp.detach();
+  pass('真实worker停止后事件唤醒，session映射继续有效');
+
+  await popup.locator('#sync').click();
+  await popup.waitForFunction(() => !document.getElementById('sync').disabled);
+  assert.equal(await popup.locator('#error').isVisible(), false);
+  await popup.locator('body').screenshot({ path: resolve(data, 'popup.png') });
+  pass('popup状态与立即同步可用');
+  evidence.final = await snapshot();
+  assert.deepEqual(evidence.runtimeErrors, []);
+  evidence.result = 'passed';
+} catch (error) {
+  evidence.result = 'failed'; evidence.error = String(error.stack || error);
+  if (popup && !popup.isClosed()) evidence.failureSnapshot = await snapshot().catch(() => null);
+  console.error(evidence.error);
+  process.exitCode = 1;
+} finally {
+  evidence.finishedAt = new Date().toISOString();
+  writeFileSync(resolve(data, 'browser-test.json'), `${JSON.stringify(evidence, null, 2)}\n`);
+  mkdirSync(resolve(data, 'browser-runs'), { recursive: true });
+  writeFileSync(resolve(data, 'browser-runs', `${evidence.startedAt.replaceAll(':', '-')}.json`), `${JSON.stringify(evidence, null, 2)}\n`);
+  if (context) await context.close();
+  await new Promise((done) => server.close(done));
+}
