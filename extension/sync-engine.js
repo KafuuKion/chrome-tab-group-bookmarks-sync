@@ -2,6 +2,7 @@ export const STATE_KEY = 'tabGroupBookmarkSync';
 export const SESSION_KEY = 'tabGroupBookmarkSession';
 export const SETTLE_MS = 1400;
 const ROOT_TITLE = 'Tab Group Sync';
+const COLORS = new Set(['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange']);
 const clone = (value) => structuredClone(value);
 const signature = (entries) => JSON.stringify(entries.map((entry) => entry.url).sort());
 const folderTitle = (title) => title || '未命名标签组';
@@ -223,6 +224,7 @@ export class SyncEngine {
           const record = this.state.records[this.session.bindings[id]];
           if (!record || !current.entries || this.closingWindows.has(current.group.windowId)) continue;
           record.windowId = current.group.windowId;
+          record.color = current.group.color;
           if (record.transaction) await this.rollback(record);
           const desired = current.entries;
           const removed = record.entries.filter((old) => record.epoch === this.session.epoch ? !desired.some((entry) => entry.tabId === old.tabId) : false);
@@ -277,9 +279,83 @@ export class SyncEngine {
     });
   }
   status() {
-    return { rootId: this.state.rootId, lastSync: this.state.lastSync, error: this.state.error, activeCount: Object.keys(this.session.bindings).length, snapshotCount: Object.values(this.state.records).filter((record) => record.status === 'snapshot').length, pending: Object.keys(this.session.pending).length, issues: Object.values(this.session.issues), folders: Object.values(this.state.records).map((record) => ({ id: record.id, folderId: record.folderId, title: folderTitle(record.title), tabCount: record.entries.length, sampleUrl: record.entries[0]?.url || '', updatedAt: record.updatedAt, active: Object.values(this.session.bindings).includes(record.id) })) };
+    return { rootId: this.state.rootId, lastSync: this.state.lastSync, error: this.state.error, activeCount: Object.keys(this.session.bindings).length, snapshotCount: Object.values(this.state.records).filter((record) => record.status === 'snapshot').length, pending: Object.keys(this.session.pending).length, issues: Object.values(this.session.issues), folders: Object.values(this.state.records).map((record) => ({ id: record.id, folderId: record.folderId, title: folderTitle(record.title), tabCount: record.entries.length, sampleUrl: record.entries[0]?.url || '', color: record.color || null, updatedAt: record.updatedAt, active: Object.values(this.session.bindings).includes(record.id) })) };
   }
-  getStatus() { return this.serial(async () => { await this.load(); return this.status(); }); }
+  async detectGroups() {
+    try {
+      const [groups, tabs] = await Promise.all([this.api.tabGroups.query({}), this.api.tabs.query({})]);
+      const visible = tabs.filter((tab) => !tab.incognito);
+      const windowIds = [...new Set(visible.map((tab) => tab.windowId))].sort((a, b) => a - b);
+      return { detectedGroups: groups.filter((group) => visible.some((tab) => tab.groupId === group.id)).map((group) => ({ groupId: group.id, title: folderTitle(group.title), tabCount: visible.filter((tab) => tab.groupId === group.id).length, windowNumber: windowIds.indexOf(group.windowId) + 1 })), detectionError: null };
+    } catch (error) {
+      return { detectedGroups: null, detectionError: String(error?.message || error) };
+    }
+  }
+  captureGroup(group) {
+    return this.serial(async () => {
+      await this.load();
+      const record = this.state.records[this.session.bindings[group.id]];
+      if (record && COLORS.has(group.color) && record.color !== group.color) { record.color = group.color; await this.saveState(); }
+    });
+  }
+  getStatus() {
+    return this.serial(async () => {
+      await this.load();
+      const detection = await this.detectGroups();
+      const status = this.status();
+      if (detection.detectedGroups) {
+        const liveIds = new Set(detection.detectedGroups.map((group) => String(group.groupId)));
+        const activeRecords = new Set(Object.entries(this.session.bindings).filter(([groupId]) => liveIds.has(groupId)).map(([, recordId]) => recordId));
+        status.activeCount = activeRecords.size;
+        for (const folder of status.folders) folder.active = activeRecords.has(folder.id);
+      }
+      return { ...status, ...detection };
+    });
+  }
+  restore(recordId) {
+    return this.serial(async () => {
+      await this.load();
+      const record = this.state.records[recordId];
+      if (!record) throw new Error('找不到所选书签folder的关联记录。');
+      const staleBindings = [];
+      for (const [groupId, id] of Object.entries(this.session.bindings)) {
+        if (id !== recordId) continue;
+        if (await this.currentGroup(groupId)) throw new Error('该folder已经关联一个打开的tab group，请先关闭或解除该组。');
+        staleBindings.push(groupId);
+      }
+      const folder = await this.getNode(record.folderId);
+      if (!folder || folder.url) throw new Error('所选书签folder已删除或无法读取。');
+      const bookmarks = (await this.api.bookmarks.getChildren(folder.id)).filter((node) => node.url);
+      if (!bookmarks.length) throw new Error('所选folder没有可恢复的直接书签。');
+      const created = [];
+      const before = clone(record);
+      const previousSession = clone(this.session);
+      try {
+        for (const bookmark of bookmarks) created.push(await this.api.tabs.create({ url: bookmark.url, active: false, ...(created.length ? { windowId: created[0].windowId } : {}) }));
+        const groupId = await this.api.tabs.group({ tabIds: created.map((tab) => tab.id), createProperties: { windowId: created[0].windowId } });
+        const title = folder.title === folderTitle(record.title) ? record.title : folder.title;
+        const color = COLORS.has(record.color) ? record.color : 'grey';
+        await this.api.tabGroups.update(groupId, { title, color });
+        for (const oldId of staleBindings) {
+          delete this.session.bindings[oldId]; delete this.session.pending[oldId]; delete this.session.issues[oldId];
+        }
+        record.title = title;
+        record.color = color;
+        record.windowId = created[0].windowId;
+        record.epoch = this.session.epoch;
+        record.entries = bookmarks.map((bookmark, index) => ({ tabId: created[index].id, bookmarkId: bookmark.id, url: bookmark.url, title: bookmark.title || bookmark.url }));
+        delete record.transaction;
+        await this.bind(groupId, record);
+        return { groupId, folderId: folder.id, title: folderTitle(title) };
+      } catch (error) {
+        this.state.records[recordId] = before;
+        this.session = previousSession;
+        if (created.length) await this.api.tabs.remove(created.map((tab) => tab.id)).catch((cleanupError) => console.error('关闭本次恢复创建的tabs失败:', cleanupError));
+        await this.saveState(); await this.saveSession();
+        throw error;
+      }
+    });
+  }
   resolve(groupId, recordId) {
     return this.serial(async () => {
       await this.load();

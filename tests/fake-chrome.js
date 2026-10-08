@@ -5,6 +5,8 @@ export function fixture() {
   let clock = 10_000;
   let nextUuid = 0;
   let nextNode = 10;
+  let nextTab = 1000;
+  let nextGroup = 1000;
   const groups = new Map();
   const tabs = new Map();
   const nodes = new Map([['0', { id: '0', title: '' }], ['1', { id: '1', parentId: '0', title: 'Bookmarks bar', folderType: 'bookmarks-bar', syncing: false, index: 0 }]]);
@@ -28,9 +30,15 @@ export function fixture() {
     storage: { local: storage(local), session: storage(session) },
     tabGroups: {
       query: async () => copy([...groups.values()]),
-      get: async (id) => { if (!groups.has(id)) throw new Error(`No group with id: ${id}`); return copy(groups.get(id)); }
+      get: async (id) => { if (!groups.has(id)) throw new Error(`No group with id: ${id}`); return copy(groups.get(id)); },
+      update: async (id, changes) => { if (!groups.has(id)) throw new Error(`No group with id: ${id}`); Object.assign(groups.get(id), changes); return copy(groups.get(id)); }
     },
-    tabs: { query: async ({ groupId }) => copy([...tabs.values()].filter((tab) => tab.groupId === groupId)) },
+    tabs: {
+      query: async ({ groupId }) => copy([...tabs.values()].filter((tab) => groupId === undefined || tab.groupId === groupId)),
+      create: async (details) => { const tab = { id: ++nextTab, groupId: -1, url: details.url, title: details.url, index: tabs.size, windowId: details.windowId || 1, incognito: false }; tabs.set(tab.id, tab); return copy(tab); },
+      group: async ({ tabIds, createProperties }) => { const id = ++nextGroup; groups.set(id, { id, title: '', color: 'grey', windowId: createProperties.windowId }); for (const tabId of tabIds) tabs.get(tabId).groupId = id; return id; },
+      remove: async (ids) => { for (const id of Array.isArray(ids) ? ids : [ids]) tabs.delete(id); for (const [id] of groups) if (![...tabs.values()].some((tab) => tab.groupId === id)) groups.delete(id); }
+    },
     bookmarks: {
       get: async (id) => [copy(requireNode(id))],
       getChildren: async (id) => { requireNode(id); return copy(children(id)); },

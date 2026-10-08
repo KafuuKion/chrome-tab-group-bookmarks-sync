@@ -1,0 +1,154 @@
+{
+  "startedAt": "2026-10-08T03:24:57.594Z",
+  "executable": "/Users/kion_ct/Library/Caches/ms-playwright/chromium-1237/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "profile": "/Users/kion_ct/Documents/Dev/Chrome-tab-group-bookmarks-sync/data/browser-profile/1791429897594",
+  "checks": [
+    {
+      "name": "默认关闭且60秒输入框，跨窗口含折叠组的检测列表不写书签",
+      "result": "passed"
+    }
+  ],
+  "runtimeErrors": [],
+  "extensionSha256": {
+    "background.js": "8a00cb34495c3536667c18e00ee136abab8a4ee78423c1f9b19cb93fe00d106c",
+    "manifest.json": "14efeb2532bb991e48b354da9c22e3d5d2ddbcaa391f599657c41560885a4f86",
+    "popup.css": "5df93bf34f2f4c4f53d9429896e7346fca6452afba07e46f361d26091007c853",
+    "popup.html": "11dd0c2f07eb877ebb3dbda3aa30ae714baebd482dd38045fa74e46c5f294011",
+    "popup.js": "229be4f5323651669cce20d2e9e1843740656fb3931561a70a644b476e373d47",
+    "sync-controller.js": "f9b415b80f9b10f5191379a54a8581e6eaeaeeb4b3663f5e5c50a07f7a4837f4",
+    "sync-engine.js": "deac5f909e1d0e4722d74e0ea395603bd443c5f70e823726ec9cfde517a4a210"
+  },
+  "browserVersion": "152.0.7977.8",
+  "defaultOff": {
+    "local": {},
+    "session": {
+      "tabGroupBookmarkSession": {
+        "bindings": {},
+        "epoch": "62345aa3-fb01-4f19-8e96-c27e207cf2c2",
+        "issues": {},
+        "pending": {},
+        "recovery": []
+      }
+    },
+    "groups": [
+      {
+        "collapsed": false,
+        "color": "grey",
+        "id": 1102109573,
+        "shared": false,
+        "title": "Research",
+        "windowId": 1342032219
+      },
+      {
+        "collapsed": false,
+        "color": "blue",
+        "id": 2026925412,
+        "shared": false,
+        "title": "Research",
+        "windowId": 1342032219
+      },
+      {
+        "collapsed": true,
+        "color": "grey",
+        "id": 1348020090,
+        "shared": false,
+        "title": "Other window",
+        "windowId": 1342032225
+      }
+    ],
+    "bookmarks": [
+      {
+        "children": [
+          {
+            "children": [],
+            "dateAdded": 1791429898142,
+            "folderType": "bookmarks-bar",
+            "id": "1",
+            "index": 0,
+            "parentId": "0",
+            "syncing": false,
+            "title": "ブックマーク バー"
+          },
+          {
+            "children": [],
+            "dateAdded": 1791429898142,
+            "folderType": "other",
+            "id": "2",
+            "index": 1,
+            "parentId": "0",
+            "syncing": false,
+            "title": "その他のブックマーク"
+          }
+        ],
+        "dateAdded": 1791429898142,
+        "id": "0",
+        "syncing": false,
+        "title": ""
+      }
+    ]
+  },
+  "result": "failed",
+  "error": "AssertionError [ERR_ASSERTION]: Illegal invocation\n\ntrue !== false\n\n    at file:///Users/kion_ct/Documents/Dev/Chrome-tab-group-bookmarks-sync/scripts/browser-test.mjs:95:10",
+  "failureSnapshot": {
+    "local": {},
+    "session": {
+      "tabGroupBookmarkSession": {
+        "bindings": {},
+        "epoch": "62345aa3-fb01-4f19-8e96-c27e207cf2c2",
+        "issues": {},
+        "pending": {},
+        "recovery": []
+      }
+    },
+    "groups": [
+      {
+        "collapsed": false,
+        "color": "grey",
+        "id": 1102109573,
+        "shared": false,
+        "title": "Research",
+        "windowId": 1342032219
+      },
+      {
+        "collapsed": false,
+        "color": "blue",
+        "id": 2026925412,
+        "shared": false,
+        "title": "Research",
+        "windowId": 1342032219
+      }
+    ],
+    "bookmarks": [
+      {
+        "children": [
+          {
+            "children": [],
+            "dateAdded": 1791429898142,
+            "folderType": "bookmarks-bar",
+            "id": "1",
+            "index": 0,
+            "parentId": "0",
+            "syncing": false,
+            "title": "ブックマーク バー"
+          },
+          {
+            "children": [],
+            "dateAdded": 1791429898142,
+            "folderType": "other",
+            "id": "2",
+            "index": 1,
+            "parentId": "0",
+            "syncing": false,
+            "title": "その他のブックマーク"
+          }
+        ],
+        "dateAdded": 1791429898142,
+        "id": "0",
+        "syncing": false,
+        "title": ""
+      }
+    ]
+  },
+  "failureUi": "标签组书签同步\n自动同步\n扫描周期（秒）\n\n自动同步已关闭。点击「立即同步」写入书签。周期默认60秒，最低30秒。\n\n检测到2个tab group\n\n检测范围：所有普通Chrome窗口，含折叠组。不含无痕窗口和已关闭组。\n\nResearch\n2个tab，窗口1\nResearch\n1个tab，窗口1\n\n0个组已关联，0个快照已保留。\n\n尚未完成首次同步。\n\nIllegal invocation\n\n立即同步\n打开书签目录\n从书签恢复tab group\n选择已保存的书签folder\n请选择书签folder\n\n恢复全部直接书签，继续关联原folder。子folder不展开。\n\n恢复为tab group\n\n同步到Tab Group Sync。整组关闭或ungroup保留最后快照。颜色和折叠状态忽略。",
+  "finishedAt": "2026-10-08T03:25:03.330Z"
+}

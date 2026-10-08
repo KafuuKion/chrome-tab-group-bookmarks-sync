@@ -7,9 +7,23 @@ macOS Chrome的Manifest V3扩展。将当前打开的原生Tab Group单向持续
 1. 使用Chrome120或更新版本，打开`chrome://extensions`。
 2. 打开右上角「开发者模式」，点击「Load unpacked」（加载已解压的扩展程序）。
 3. 选择本项目的`extension`目录，不是项目根目录。
-4. 当前打开的普通窗口标签组会自动同步。可将扩展固定到工具栏，点击图标查看状态。
+4. 将扩展固定到工具栏，点击图标查看检测到的标签组。自动同步默认关闭，点击「立即同步」保存，或打开「自动同步」开关。
 
 默认在本地书签栏创建`Tab Group Sync`目录，每个group在其下面拥有独立的folder。已有同名普通书签目录不会被接管。更新代码后在`chrome://extensions`点击扩展的重新加载按钮。
+
+## 面板设置和检测
+
+「自动同步」默认关闭，升级旧版本后没有保存过开关设置时也默认关闭。关闭时，安装、打开面板、标签变化及后台alarm都不会自动修改bookmarks；仍可点击「立即同步」。开启后，标签变化通常约0.8秒触发同步，并按扫描周期补偿事件遗漏。扫描周期输入框默认60秒，允许30秒以上的整数，修改后离开输入框或按Enter自动保存。开关和周期保存在本地，Chrome重启和扩展重新加载后继续使用。
+
+面板显示当前检测到的tab group数量、名称、tab数量和窗口序号，范围为所有普通Chrome窗口，包含折叠的groups，不包含无痕窗口和已关闭的groups。同名group分别显示。列表与同步关联记录数量独立，面板打开期间每1.5秒读取最新状态，不触发书签同步。检测失败会明确显示错误。
+
+## 从书签恢复tab group
+
+在面板的「从书签恢复tab group」中选择本扩展保存的书签folder，点击「恢复为tab group」。扩展读取该folder当前全部直接bookmarks的URL和顺序，逐条打开tabs并创建原生group，保留重复URL。关闭期间对这些bookmarks所做的修改会在恢复时读入。子folder不展开，其原结构保留在书签中。
+
+恢复出的group继续关联原folder，使用原UUID和bookmark ID，不新建书签folder。自动同步关闭时，恢复只创建tabs/group和关联；开启后，group的后续增删、导航和改名继续同步到原folder。已打开的关联不能重复恢复。
+
+原group颜色保存到扩展本地记录中，恢复时还原。升级后，对仍打开的groups先执行一次「立即同步」，记录颜色后再关闭或解除。旧版本已关闭且未保存颜色的folder无法从普通书签中找回原色，面板会提示，并使用灰色。持续同步方向为tab group到bookmarks；书签侧的内容在恢复操作时读入。
 
 ## 行为
 
@@ -20,14 +34,14 @@ macOS Chrome的Manifest V3扩展。将当前打开的原生Tab Group单向持续
 | tab移出group、转移到另一group或关闭 | 原group仍存在时删除对应bookmark |
 | group改名 | folder同步改名 |
 | tab重新排序 | bookmark顺序同步 |
-| 颜色或折叠变化 | 忽略 |
+| 颜色或折叠变化 | 颜色只保存到本地记录用于恢复，折叠忽略 |
 | 整组关闭、ungroup、最后一个tab关闭、窗口关闭 | 保留最后一次成功同步的folder和内容 |
 | 同URL的多个tab | 每个tab保留一条bookmark |
 | 多个同名group | 各自使用独立folder，以UUID和folder ID映射 |
 | service worker休眠后唤醒 | 从本次浏览器会话映射继续同步 |
 | Chrome重启或扩展重新加载 | 按URL及重复次数恢复能唯一识别的关联 |
 
-通常在变化后约0.8秒开始同步。删除成员先额外等待约1.4秒，确认group仍然存在。事件遗漏或失败会由每分钟的alarm重新检查；电脑休眠期间不保证时间间隔。popup提供「立即同步」，待删除成员仍须经过稳定等待。
+开启自动同步后通常在变化后约0.8秒开始同步。删除成员先额外等待约1.4秒，确认group仍然存在。补偿扫描按用户设置的周期执行，默认60秒；Chrome可能延迟alarm，电脑休眠期间不保证时间间隔。popup提供「立即同步」，待删除成员仍须经过稳定等待，该次手动操作的后续处理无需开启自动同步。
 
 该扩展管理专用group folder中的直接bookmark。手动修改、删除、添加直接bookmark会被下一次同步覆盖；其中的子folder不会递归删除。手动移动group folder后按ID继续同步；删除folder后，会为仍打开的group重建。保留的关闭快照不再持续修改。
 
@@ -45,8 +59,8 @@ Chrome的group ID、tab ID只在浏览器会话内唯一，API没有稳定的跨
 
 | 权限 | 用途 |
 |---|---|
-| `tabGroups` | 读取原生group及名称、监听变化 |
-| `tabs` | 读取全部group成员的URL和title |
+| `tabGroups` | 读取原生group、名称和颜色、监听变化、恢复时设置group属性 |
+| `tabs` | 读取group成员的URL和title，恢复时创建tabs及group |
 | `bookmarks` | 创建、更新、排序和删除专用folder中的bookmarks |
 | `storage` | 本地持久映射、事务快照及浏览器会话关联 |
 | `alarms` | worker休眠后补偿事件遗漏及失败重试 |

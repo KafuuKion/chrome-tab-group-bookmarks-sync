@@ -70,15 +70,78 @@ try {
   evidence.browserVersion = context.browser()?.version() || await popup.evaluate(() => navigator.userAgent);
   const first = await makeGroup(['/same', '/same']);
   const second = await makeGroup(['/other']);
+  const outside = await popup.evaluate(async (url) => {
+    const window = await chrome.windows.create({ url, focused: false });
+    const tabs = await chrome.tabs.query({ windowId: window.id });
+    const groupId = await chrome.tabs.group({ createProperties: { windowId: window.id }, tabIds: tabs.map((tab) => tab.id) });
+    await chrome.tabGroups.update(groupId, { title: 'Other window', collapsed: true });
+    return { windowId: window.id, groupId };
+  }, `${base}/outside-window`);
+  await waitFor(async () => (await status()).detectedGroups.length === 3, '检测所有普通窗口的3个group');
+  await popup.waitForFunction(() => document.querySelectorAll('#group-list li').length === 3);
+  assert.equal(await popup.locator('#auto-sync').isChecked(), false);
+  assert.equal(await popup.locator('#scan-seconds').inputValue(), '60');
+  assert.deepEqual(await popup.locator('#group-list strong').allTextContents(), ['Research', 'Research', 'Other window']);
+  await new Promise((done) => setTimeout(done, 1800));
+  assert.equal((await status()).rootId, null);
+  assert.equal(await popup.evaluate(() => chrome.alarms.get('tab-group-bookmark-reconcile')), undefined);
+  evidence.defaultOff = await snapshot();
+  await popup.locator('body').screenshot({ path: resolve(data, 'popup-settings-off.png') });
+  pass('默认关闭且60秒输入框，跨窗口含折叠组的检测列表不写书签');
+  await popup.evaluate((id) => chrome.windows.remove(id), outside.windowId);
+  await popup.waitForFunction(() => document.querySelectorAll('#group-list li').length === 2);
+  await popup.locator('#sync').click();
+  await popup.waitForFunction(() => !document.getElementById('sync').disabled);
+  assert.equal(await popup.locator('#error').isVisible(), false, await popup.locator('#error').textContent());
   const folder1 = await waitFor(async () => (await record(first.groupId))?.entries.length === 2 && (await record(first.groupId)).folderId, '两个重复URL同步');
   const folder2 = await waitFor(async () => (await record(second.groupId))?.folderId, '同名组同步');
   assert.notEqual(folder1, folder2);
   assert.equal((await entries(folder1)).length, 2);
   pass('读取原生组、同名组独立目录、同URL多条保留', { folder1, folder2 });
 
+  const pausedTab = await popup.evaluate(async ({ groupId, url }) => { const tab = await chrome.tabs.create({ url, active: false }); await chrome.tabs.group({ groupId, tabIds: [tab.id] }); return tab.id; }, { groupId: first.groupId, url: `${base}/manual-only` });
+  await new Promise((done) => setTimeout(done, 1800));
+  assert.equal((await entries(folder1)).length, 2);
+  await popup.locator('#sync').click();
+  await waitFor(async () => (await entries(folder1)).length === 3, '关闭自动同步后手动新增');
+  await popup.evaluate((id) => chrome.tabs.remove(id), pausedTab);
+  await popup.locator('#sync').click();
+  await waitFor(async () => (await entries(folder1)).length === 2, '手动删除稳定等待仍完成');
+  assert.equal((await status()).settings.autoSync, false);
+  pass('关闭时手动同步可新增及完成延迟删除，保持开关关闭');
+  await popup.locator('#auto-sync').check();
+  await waitFor(async () => (await status()).settings.autoSync, '自动同步开关保存');
+  assert.equal((await popup.evaluate(() => chrome.alarms.get('tab-group-bookmark-reconcile'))).periodInMinutes, 1);
+
   const newTab = await popup.evaluate(async ({ groupId, url }) => { const tab = await chrome.tabs.create({ url, active: false }); await chrome.tabs.group({ groupId, tabIds: [tab.id] }); return tab.id; }, { groupId: first.groupId, url: `${base}/added` });
   await waitFor(async () => (await entries(folder1)).length === 3, '新增tab');
   pass('tabs事件自动新增书签');
+  await popup.locator('#scan-seconds').fill('45');
+  await popup.locator('#scan-seconds').press('Tab');
+  await waitFor(async () => (await status()).settings.scanSeconds === 45, '45秒周期保存');
+  assert.equal((await popup.evaluate(() => chrome.alarms.get('tab-group-bookmark-reconcile'))).periodInMinutes, .75);
+  await popup.locator('#auto-sync').uncheck();
+  await waitFor(async () => !(await status()).settings.autoSync, '关闭自动同步');
+  assert.equal(await popup.evaluate(() => chrome.alarms.get('tab-group-bookmark-reconcile')), undefined);
+  const beforePaused = await entries(folder1);
+  await popup.evaluate(async ({ groupId, tabId, url }) => { await chrome.tabGroups.update(groupId, { title: 'Paused group' }); await chrome.tabs.update(tabId, { url }); }, { groupId: first.groupId, tabId: newTab, url: `${base}/paused-navigation` });
+  await new Promise((done) => setTimeout(done, 1800));
+  assert.deepEqual(await entries(folder1), beforePaused);
+  await popup.waitForFunction(() => [...document.querySelectorAll('#group-list strong')].some((item) => item.textContent === 'Paused group'));
+  await popup.locator('#sync').click();
+  await waitFor(async () => (await entries(folder1)).some((item) => item.url === `${base}/paused-navigation`), '暂停后手动同步导航');
+  assert.equal((await status()).settings.autoSync, false);
+  await popup.locator('#auto-sync').check();
+  await waitFor(async () => (await status()).settings.autoSync, '重新开启');
+  pass('修改周期重建alarm，关闭后导航不写书签但名称列表继续刷新');
+
+  await popup.locator('#scan-seconds').fill('30');
+  await popup.locator('#scan-seconds').press('Tab');
+  await waitFor(async () => (await status()).settings.scanSeconds === 30, '30秒周期保存');
+  const periodic = await popup.evaluate(() => chrome.alarms.get('tab-group-bookmark-reconcile'));
+  assert.equal(periodic.periodInMinutes, .5);
+  await waitFor(async () => (await status()).lastSync >= periodic.scheduledTime, '真实周期alarm触发扫描', 45_000);
+  pass('数值输入保存的30秒周期真实触发扫描', { configuredSeconds: 30, scheduledTime: periodic.scheduledTime, actualSyncTime: (await status()).lastSync });
   const beforeNavigation = (await record(first.groupId)).entries.find((entry) => entry.tabId === newTab).bookmarkId;
   await popup.evaluate(({ id, url }) => chrome.tabs.update(id, { url }), { id: newTab, url: `${base}/navigated` });
   await waitFor(async () => (await entries(folder1)).some((entry) => entry.url === `${base}/navigated` && entry.title === 'Test /navigated'), 'URL和title变化');
@@ -116,6 +179,41 @@ try {
   assert.deepEqual(await entries(folder3), thirdSnapshot);
   pass('最后tab关闭、整组关闭及ungroup均保留快照');
 
+  const offlineGroup = await makeGroup(['/restore-a', '/restore-a', '/restore-b'], 'Restore from bookmarks');
+  await popup.evaluate((id) => chrome.tabGroups.update(id, { color: 'purple' }), offlineGroup.groupId);
+  const offlineRecord = await waitFor(async () => (await record(offlineGroup.groupId))?.entries.length === 3 && (await record(offlineGroup.groupId)), '恢复测试组同步');
+  await waitFor(async () => (await record(offlineGroup.groupId))?.color === 'purple', '保存原group颜色');
+  await popup.locator('#auto-sync').uncheck();
+  await waitFor(async () => !(await status()).settings.autoSync, '恢复前关闭自动同步');
+  await popup.evaluate((ids) => chrome.tabs.ungroup(ids), offlineGroup.tabIds);
+  await waitFor(async () => (await status()).folders.find((folder) => folder.id === offlineRecord.id)?.active === false, '暂停时识别已解除的组');
+  await popup.evaluate(({ id, url }) => chrome.bookmarks.update(id, { url, title: 'Offline bookmark edit' }), { id: offlineRecord.entries[2].bookmarkId, url: `${base}/offline-edit` });
+  const offlineBookmarks = await entries(offlineRecord.folderId);
+  await popup.waitForFunction((id) => [...document.getElementById('restore-folder').options].some((option) => option.value === id), offlineRecord.id);
+  await popup.locator('#restore-folder').selectOption(offlineRecord.id);
+  await popup.locator('body').screenshot({ path: resolve(data, 'popup-restore.png') });
+  await popup.locator('#restore').click();
+  await waitFor(async () => (await status()).folders.find((folder) => folder.id === offlineRecord.id)?.active, '从书签创建group并关联原folder');
+  const restoredFromBookmarks = await popup.evaluate(async (recordId) => { const session = (await chrome.storage.session.get('tabGroupBookmarkSession')).tabGroupBookmarkSession; return Number(Object.entries(session.bindings).find(([, id]) => id === recordId)[0]); }, offlineRecord.id);
+  assert.equal((await popup.evaluate((id) => chrome.tabGroups.get(id), restoredFromBookmarks)).color, 'purple');
+  const restoredTabs = await waitFor(async () => {
+    const tabs = await popup.evaluate((id) => chrome.tabs.query({ groupId: id }), restoredFromBookmarks);
+    return JSON.stringify(tabs.sort((a, b) => a.index - b.index).map((tab) => tab.url)) === JSON.stringify(offlineBookmarks.map((bookmark) => bookmark.url)) && tabs;
+  }, '恢复出的tabs提交全部书签URL');
+  assert.deepEqual(restoredTabs.sort((a, b) => a.index - b.index).map((tab) => tab.url), offlineBookmarks.map((bookmark) => bookmark.url));
+  assert.deepEqual(await entries(offlineRecord.folderId), offlineBookmarks);
+  assert.equal((await status()).settings.autoSync, false);
+  pass('暂停时从当前书签恢复重复URL、顺序、原颜色及原folder关联，不修改bookmarks');
+  await popup.locator('#auto-sync').check();
+  await waitFor(async () => (await status()).settings.autoSync, '恢复后开启自动同步');
+  await popup.evaluate(({ id, url }) => chrome.tabs.update(id, { url }), { id: restoredTabs[0].id, url: `${base}/restored-navigation` });
+  await waitFor(async () => (await entries(offlineRecord.folderId)).some((bookmark) => bookmark.url === `${base}/restored-navigation`), '恢复后的tab变动更新原folder');
+  assert.equal((await record(restoredFromBookmarks)).folderId, offlineRecord.folderId);
+  assert.equal((await record(restoredFromBookmarks)).entries[0].bookmarkId, offlineBookmarks[0].id);
+  await popup.evaluate((ids) => chrome.tabs.remove(ids), restoredTabs.map((tab) => tab.id));
+  await waitFor(async () => !(await status()).folders.find((folder) => folder.id === offlineRecord.id)?.active, '关闭恢复出的group');
+  pass('恢复后开启自动同步继续更新原folder及原bookmark ID');
+
   const restartGroup = await makeGroup(['/restart-a', '/restart-a', '/restart-b'], 'Restart');
   const restartFolder = await waitFor(async () => (await record(restartGroup.groupId))?.entries.length === 3 && (await record(restartGroup.groupId)).folderId, '重启前组同步');
   const restartIds = (await entries(restartFolder)).map((entry) => entry.id);
@@ -127,6 +225,9 @@ try {
   await popup.close();
   await context.close(); context = null;
   await launch(['--restore-last-session']);
+  assert.deepEqual((await status()).settings, { autoSync: true, scanSeconds: 30 });
+  await popup.waitForFunction(() => document.getElementById('auto-sync').checked && document.getElementById('scan-seconds').value === '30');
+  pass('自动同步开关和周期在真实浏览器重启后保持');
   let restored = await popup.evaluate(() => chrome.tabGroups.query({}));
   const nativeRestore = restored.some((group) => group.title === 'Restart');
   if (!nativeRestore) { await makeGroup(['/restart-a', '/restart-a', '/restart-b'], 'Restart'); restored = await popup.evaluate(() => chrome.tabGroups.query({})); }
@@ -168,7 +269,10 @@ try {
   evidence.result = 'passed';
 } catch (error) {
   evidence.result = 'failed'; evidence.error = String(error.stack || error);
-  if (popup && !popup.isClosed()) evidence.failureSnapshot = await snapshot().catch(() => null);
+  if (popup && !popup.isClosed()) {
+    evidence.failureSnapshot = await snapshot().catch(() => null);
+    evidence.failureUi = await popup.locator('body').innerText().catch(() => null);
+  }
   console.error(evidence.error);
   process.exitCode = 1;
 } finally {

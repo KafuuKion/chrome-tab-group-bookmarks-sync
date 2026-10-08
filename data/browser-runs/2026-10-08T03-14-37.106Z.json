@@ -1,0 +1,161 @@
+{
+  "startedAt": "2026-10-08T03:14:37.106Z",
+  "executable": "/Users/kion_ct/Library/Caches/ms-playwright/chromium-1237/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "profile": "/Users/kion_ct/Documents/Dev/Chrome-tab-group-bookmarks-sync/data/browser-profile/1791429277106",
+  "checks": [
+    {
+      "name": "默认关闭且60秒输入框，跨窗口含折叠组的检测列表不写书签",
+      "result": "passed"
+    }
+  ],
+  "runtimeErrors": [],
+  "extensionSha256": {
+    "background.js": "47f72a80422053989f5d9c2004801250e7aa1842b3c4e51845dee7b4350fdd7c",
+    "manifest.json": "14efeb2532bb991e48b354da9c22e3d5d2ddbcaa391f599657c41560885a4f86",
+    "popup.css": "a4d1ee3ea5babd0add8886b140d61b9c9d4a4960ff5c9f4c0480aabfb43857d0",
+    "popup.html": "7bed015f05b88df53795546bdfaa45c1cab5f95396ed41c5e60dd8745164eb96",
+    "popup.js": "e04b092e77a4d84ceaca9f7bb8f005867c7780eb91af50936df182f2d141c9de",
+    "sync-controller.js": "4b02ff93f81fdcffefb187d754225c3d085b9bf1f0a09e8ab161b39cd1349728",
+    "sync-engine.js": "36eaad7c81d8713f166aabb32eda8de9d0c6fe2e9afebad3a458166fa8463e22"
+  },
+  "browserVersion": "152.0.7977.8",
+  "defaultOff": {
+    "local": {},
+    "session": {
+      "tabGroupBookmarkSession": {
+        "bindings": {},
+        "epoch": "01de4aa4-0cf6-458e-bbc0-ad47d910f6b3",
+        "issues": {},
+        "pending": {},
+        "recovery": []
+      }
+    },
+    "groups": [
+      {
+        "collapsed": false,
+        "color": "grey",
+        "id": 120850415,
+        "shared": false,
+        "title": "Research",
+        "windowId": 573871341
+      },
+      {
+        "collapsed": false,
+        "color": "blue",
+        "id": 1876331871,
+        "shared": false,
+        "title": "Research",
+        "windowId": 573871341
+      },
+      {
+        "collapsed": true,
+        "color": "red",
+        "id": 325252184,
+        "shared": false,
+        "title": "Other window",
+        "windowId": 573871341
+      }
+    ],
+    "bookmarks": [
+      {
+        "children": [
+          {
+            "children": [],
+            "dateAdded": 1791429278385,
+            "folderType": "bookmarks-bar",
+            "id": "1",
+            "index": 0,
+            "parentId": "0",
+            "syncing": false,
+            "title": "ブックマーク バー"
+          },
+          {
+            "children": [],
+            "dateAdded": 1791429278385,
+            "folderType": "other",
+            "id": "2",
+            "index": 1,
+            "parentId": "0",
+            "syncing": false,
+            "title": "その他のブックマーク"
+          }
+        ],
+        "dateAdded": 1791429278385,
+        "id": "0",
+        "syncing": false,
+        "title": ""
+      }
+    ]
+  },
+  "result": "failed",
+  "error": "page.evaluate: Error: No window with id: 573871347.\n    at /Users/kion_ct/Documents/Dev/Chrome-tab-group-bookmarks-sync/scripts/browser-test.mjs:91:15",
+  "failureSnapshot": {
+    "local": {},
+    "session": {
+      "tabGroupBookmarkSession": {
+        "bindings": {},
+        "epoch": "01de4aa4-0cf6-458e-bbc0-ad47d910f6b3",
+        "issues": {},
+        "pending": {},
+        "recovery": []
+      }
+    },
+    "groups": [
+      {
+        "collapsed": false,
+        "color": "grey",
+        "id": 120850415,
+        "shared": false,
+        "title": "Research",
+        "windowId": 573871341
+      },
+      {
+        "collapsed": false,
+        "color": "blue",
+        "id": 1876331871,
+        "shared": false,
+        "title": "Research",
+        "windowId": 573871341
+      },
+      {
+        "collapsed": true,
+        "color": "red",
+        "id": 325252184,
+        "shared": false,
+        "title": "Other window",
+        "windowId": 573871341
+      }
+    ],
+    "bookmarks": [
+      {
+        "children": [
+          {
+            "children": [],
+            "dateAdded": 1791429278385,
+            "folderType": "bookmarks-bar",
+            "id": "1",
+            "index": 0,
+            "parentId": "0",
+            "syncing": false,
+            "title": "ブックマーク バー"
+          },
+          {
+            "children": [],
+            "dateAdded": 1791429278385,
+            "folderType": "other",
+            "id": "2",
+            "index": 1,
+            "parentId": "0",
+            "syncing": false,
+            "title": "その他のブックマーク"
+          }
+        ],
+        "dateAdded": 1791429278385,
+        "id": "0",
+        "syncing": false,
+        "title": ""
+      }
+    ]
+  },
+  "finishedAt": "2026-10-08T03:14:42.982Z"
+}

@@ -3,12 +3,32 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>标签组书签同步</title><link rel="stylesheet" href="popup.css"></head>
 <body>
   <h1>标签组书签同步</h1>
+  <section class="settings" aria-label="同步设置">
+    <label class="toggle"><input id="auto-sync" type="checkbox" disabled>自动同步</label>
+    <label class="interval" for="scan-seconds">扫描周期（秒）<input id="scan-seconds" type="number" min="30" step="1" value="60" required disabled></label>
+    <p id="auto-hint" class="hint">默认关闭。关闭时可点击「立即同步」。</p>
+    <p id="settings-message" role="status"></p>
+  </section>
+  <section aria-labelledby="group-count">
+    <h2 id="group-count">正在检测tab group…</h2>
+    <p class="hint">检测范围：所有普通Chrome窗口，含折叠组。不含无痕窗口和已关闭组。</p>
+    <p id="detection-error" role="alert" hidden></p>
+    <ul id="group-list"></ul>
+  </section>
   <p id="summary" role="status">正在读取状态…</p>
   <p id="last-sync"></p>
   <p id="error" role="alert" hidden></p>
   <div class="buttons"><button id="sync">立即同步</button><button id="bookmarks">打开书签目录</button></div>
+  <section aria-labelledby="restore-heading" class="restore-section">
+    <h2 id="restore-heading">从书签恢复tab group</h2>
+    <label for="restore-folder">选择已保存的书签folder</label>
+    <select id="restore-folder"><option value="">尚无可恢复的书签folder</option></select>
+    <p id="restore-hint" class="hint">恢复全部直接书签，继续关联原folder。子folder不展开。</p>
+    <button id="restore" disabled>恢复为tab group</button>
+    <p id="restore-message" role="status"></p>
+  </section>
   <section id="issues" hidden><h2>恢复关联</h2><p>Chrome重启后无法唯一识别这些组。请选择对应的旧目录，或新建目录。选择旧目录后，其直接书签将以当前group为准。</p><div id="issue-list"></div></section>
-  <p class="hint">自动同步到Tab Group Sync。整组关闭或ungroup保留最后快照。颜色和折叠状态忽略。</p>
+  <p class="hint">同步到Tab Group Sync。整组关闭或ungroup保留最后快照。颜色和折叠状态忽略。</p>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

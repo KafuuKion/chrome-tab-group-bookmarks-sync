@@ -1,33 +1,9 @@
-import { SyncEngine, SETTLE_MS } from './sync-engine.js';
+import { SyncEngine } from './sync-engine.js';
+import { SyncController, ALARM } from './sync-controller.js';
 
 const engine = new SyncEngine(chrome);
-const ALARM = 'tab-group-bookmark-reconcile';
-let timer;
-let retryTimer;
-
-async function run() {
-  try {
-    const status = await engine.reconcile();
-    await chrome.action.setBadgeText({ text: status.issues.length ? String(status.issues.length) : '' });
-    await chrome.action.setBadgeBackgroundColor({ color: '#b45309' });
-    if (status.pending) {
-      clearTimeout(retryTimer);
-      retryTimer = setTimeout(() => { void run().catch(() => {}); }, SETTLE_MS + 100);
-    }
-    return status;
-  } catch (error) {
-    console.error('Tab Group Bookmarks Sync:', error);
-    await chrome.action.setBadgeText({ text: '!' });
-    await chrome.action.setBadgeBackgroundColor({ color: '#b91c1c' });
-    throw error;
-  }
-}
-
-function schedule() {
-  engine.noteChange();
-  clearTimeout(timer);
-  timer = setTimeout(() => { void run().catch(() => {}); }, 800);
-}
+const controller = new SyncController(chrome, engine);
+const schedule = () => controller.schedule();
 
 // Listeners must be registered synchronously, before any storage/API await.
 chrome.tabs.onCreated.addListener(schedule);
@@ -43,29 +19,29 @@ chrome.tabs.onAttached.addListener(schedule);
 chrome.tabs.onDetached.addListener(schedule);
 chrome.tabs.onReplaced.addListener(schedule);
 chrome.tabGroups.onCreated.addListener(schedule);
-chrome.tabGroups.onUpdated.addListener(schedule);
+chrome.tabGroups.onUpdated.addListener((group) => { void engine.captureGroup(group).catch((error) => console.error('保存组颜色失败:', error)); schedule(); });
 chrome.tabGroups.onMoved.addListener(schedule);
-chrome.tabGroups.onRemoved.addListener((group) => { engine.noteGroupRemoved(group.id); schedule(); });
+chrome.tabGroups.onRemoved.addListener((group) => { void engine.captureGroup(group).catch((error) => console.error('保存组颜色失败:', error)); engine.noteGroupRemoved(group.id); schedule(); });
 
-// Our own writes also emit these events. Delay repairs; unchanged nodes cause no writes.
+// Our own writes also emit these events; do not invalidate the browser revision.
 for (const event of [chrome.bookmarks.onChanged, chrome.bookmarks.onRemoved, chrome.bookmarks.onMoved, chrome.bookmarks.onCreated]) {
   event.addListener(() => {
-    clearTimeout(timer);
-    timer = setTimeout(() => { void run().catch(() => {}); }, 800);
+    void controller.loadSettings().then((settings) => {
+      if (!settings.autoSync) return;
+      controller.clearTimer(controller.eventTimer);
+      controller.eventTimer = controller.setTimer(() => { void controller.sync({ automatic: true }).catch(() => {}); }, 800);
+    }).catch((error) => console.error('读取自动同步设置失败:', error));
   });
 }
-chrome.alarms.onAlarm.addListener((alarm) => { if (alarm.name === ALARM) void run().catch(() => {}); });
+chrome.alarms.onAlarm.addListener((alarm) => { if (alarm.name === ALARM) void controller.sync({ automatic: true }).catch(() => {}); });
 chrome.runtime.onStartup.addListener(schedule);
 chrome.runtime.onInstalled.addListener(schedule);
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return;
-  const task = message?.type === 'status' ? engine.getStatus() : message?.type === 'sync' ? run() : message?.type === 'resolve' ? engine.resolve(message.groupId, message.recordId).then(run) : null;
+  const task = message?.type === 'status' ? controller.getStatus() : message?.type === 'sync' ? controller.sync() : message?.type === 'resolve' ? controller.resolve(message.groupId, message.recordId) : message?.type === 'settings' ? controller.saveSettings(message.settings) : message?.type === 'restore' ? controller.restore(message.recordId) : null;
   if (!task) return;
   task.then((status) => reply({ ok: true, status })).catch((error) => reply({ ok: false, error: String(error?.message || error) }));
   return true;
 });
 
-void (async () => {
-  if (!await chrome.alarms.get(ALARM)) await chrome.alarms.create(ALARM, { periodInMinutes: 1 });
-  schedule();
-})().catch((error) => console.error('初始化失败:', error));
+void controller.initialize().catch((error) => console.error('初始化失败:', error));
