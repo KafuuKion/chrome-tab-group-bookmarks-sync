@@ -7,6 +7,10 @@
     <label class="toggle"><input id="auto-sync" type="checkbox" disabled>自动同步</label>
     <label class="interval" for="scan-seconds">扫描周期（秒）<input id="scan-seconds" type="number" min="30" step="1" value="60" required disabled></label>
     <p id="auto-hint" class="hint">默认关闭。关闭时可点击「立即同步」。</p>
+    <label class="toggle"><input id="cloud-sync" type="checkbox" disabled>云同步关联</label>
+    <p class="hint">默认关闭。开启后，每个folder添加一条关联信息书签，身份和颜色随Chrome书签同步。两台设备均需开启此开关和Chrome书签同步。请保留标记。</p>
+    <p id="cloud-hint" class="hint" role="status"></p>
+    <ul id="cloud-conflicts" hidden></ul>
     <p id="settings-message" role="status"></p>
   </section>
   <section aria-labelledby="group-count">
@@ -28,7 +32,19 @@
     <p id="restore-message" role="status"></p>
   </section>
   <section id="issues" hidden><h2>恢复关联</h2><p>无法唯一识别这些组。请选择原folder；只有独立的新group才创建新folder。选择旧folder后，其直接书签将以当前group为准。</p><div id="issue-list"></div></section>
-  <p class="hint">每组持续更新同一个folder。整组关闭或ungroup保留原folder，不另存历史版本。颜色仅用于恢复，折叠忽略。</p>
+  <section class="record-section" aria-labelledby="deleted-count">
+    <h2 id="deleted-count">已删除（0）</h2>
+    <p class="hint">这些书签folder已不存在。确认后可清除扩展记录；对应group继续暂停同步。</p>
+    <div id="deleted-list"></div>
+    <button id="clear-deleted" disabled>全部清除</button>
+    <div id="delete-confirmation" class="confirmation" hidden>
+      <p id="delete-confirmation-text"></p>
+      <div class="buttons"><button id="confirm-clear">确认清除</button><button id="cancel-clear">取消</button></div>
+    </div>
+    <p id="delete-message" role="status"></p>
+  </section>
+  <section id="paused-section" class="record-section" hidden><h2>暂停同步的tab groups</h2><p class="hint">清除旧folder记录后，同步仍暂停。恢复同步时请选择仍存在的folder，或明确创建新folder。</p><div id="paused-list"></div></section>
+  <p class="hint">每组持续更新同一个folder。整组关闭或ungroup保留原folder，不另存历史版本。删除folder会暂停同步。颜色仅用于恢复，折叠忽略。</p>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

@@ -28,7 +28,7 @@ test('automatic sync defaults off, clears old alarm, detects all windows without
   h.alarms.set(ALARM, { periodInMinutes: 1 });
   await h.controller.initialize(); h.controller.schedule();
   const status = await h.controller.getStatus();
-  assert.deepEqual(status.settings, { autoSync: false, scanSeconds: 60 });
+  assert.deepEqual(status.settings, { autoSync: false, scanSeconds: 60, cloudSync: false });
   assert.equal(h.alarms.has(ALARM), false); assert.equal(h.timers.size, 0);
   assert.deepEqual(status.detectedGroups.map((group) => group.title), ['Research', '未命名标签组']);
   assert.equal(status.detectedGroups[1].windowNumber, 2); assert.equal(status.activeCount, 0);
@@ -57,8 +57,8 @@ test('enabling automatic sync schedules event sync, sets default alarm, persists
   await h.controller.saveSettings({ autoSync: true });
   assert.equal(h.alarms.get(ALARM).periodInMinutes, 1); await h.fire(800);
   assert.equal(h.f.record().entries.length, 1);
-  await h.controller.saveSettings({ scanSeconds: 45 });
-  assert.deepEqual(h.f.local[SETTINGS_KEY], { autoSync: true, scanSeconds: 45 });
+  await h.controller.saveSettings({ scanSeconds: 45, cloudSync: false });
+  assert.deepEqual(h.f.local[SETTINGS_KEY], { autoSync: true, scanSeconds: 45, cloudSync: false });
   assert.equal(h.alarms.get(ALARM).periodInMinutes, .75);
 });
 
@@ -72,17 +72,17 @@ test('disabling cancels pending auto tasks and clears the periodic alarm while p
 });
 
 test('configured settings and alarm survive worker restart', async () => {
-  const h = setup(); await h.controller.saveSettings({ autoSync: true, scanSeconds: 90 });
+  const h = setup(); await h.controller.saveSettings({ autoSync: true, scanSeconds: 90, cloudSync: false });
   h.timers.clear(); h.alarms.clear(); h.restart(); await h.controller.initialize();
-  assert.deepEqual((await h.controller.getStatus()).settings, { autoSync: true, scanSeconds: 90 });
+  assert.deepEqual((await h.controller.getStatus()).settings, { autoSync: true, scanSeconds: 90, cloudSync: false });
   assert.equal(h.alarms.get(ALARM).periodInMinutes, 1.5);
 });
 
 test('invalid scan periods and non-boolean switches leave the saved configuration unchanged', async () => {
-  const h = setup(); await h.controller.saveSettings({ scanSeconds: 60 });
+  const h = setup(); await h.controller.saveSettings({ scanSeconds: 60, cloudSync: false });
   for (const scanSeconds of [0, 29, 30.5, NaN, Infinity, '60', null]) await assert.rejects(h.controller.saveSettings({ scanSeconds }), /扫描周期/);
   await assert.rejects(h.controller.saveSettings({ autoSync: 'yes' }), /开关/);
-  assert.deepEqual(h.f.local[SETTINGS_KEY], { autoSync: false, scanSeconds: 60 });
+  assert.deepEqual(h.f.local[SETTINGS_KEY], { autoSync: false, scanSeconds: 60, cloudSync: false });
 });
 
 test('tab group detection failures are shown as unavailable, never as zero groups', async () => {

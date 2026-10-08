@@ -8,8 +8,8 @@
 
 - Manifest V3、模块worker、最小权限集合、禁用无痕、不申请host permissions、不注入content scripts。
 - JavaScript语法、无fetch/XMLHttpRequest/WebSocket/eval、无storage.sync、无innerHTML。
-- 47项Chrome API模拟测试全部通过，覆盖成员新增、URL/title更新、删除稳定等待、组名更新、重复URL、同名组、多窗口、关闭/ungroup/最后tab关闭/窗口关闭保留。
-- 覆盖同步过程中整组消失回滚、创建意图恢复、写入失败重试、存储读取失败重试、并发请求串行、worker重启、浏览器重启、同内容恢复冲突、跨窗口移动、无痕排除、加载中URL缺失、手动书签修改及folder重建。
+- 69项Chrome API模拟测试全部通过，覆盖成员新增、URL/title更新、删除稳定等待、组名更新、重复URL、同名组、多窗口、关闭/ungroup/最后tab关闭/窗口关闭保留。
+- 覆盖同步过程中整组消失回滚、创建意图恢复、写入失败重试、存储读取失败重试、并发请求串行、worker重启、浏览器重启、同内容恢复冲突、跨窗口移动、无痕排除、加载中URL缺失、手动直接书签修改；删除folder改为暂停，不重建。
 - 新增自动同步默认关闭、旧alarm清理、关闭状态不写书签、手动同步完成删除等待、开关及周期保存、无效数值拒绝、检测错误不当成零组、从当前bookmarks恢复颜色/重复URL/原关联、旧颜色缺失默认灰色、恢复失败只关闭本次创建的tabs。
 - v1.1.1验证重复同步/重新加载保留唯一record和folder；同一会话多次关闭恢复；跨会话恢复明确关闭group；解除后独立扫描再分组且URL/名称变化；旧版不可恢复快照兼容；重新加载时全部URL和名称变化先选择旧folder；恢复已有组后为无关新组创建独立folder；两个相同旧快照不会自动产生第三份。
 
@@ -25,7 +25,7 @@ PLAYWRIGHT_MODULE=/Users/kion_ct/.cache/codex-runtimes/codex-primary-runtime/dep
 
 自动化验证：原生groups读取；同名组独立目录；同URL多条；tabs事件自动新增；URL和单独title变化保留原bookmark ID；group改名；颜色/折叠忽略；移出tab和关闭tab后删除；最后tab关闭、整组关闭及ungroup保留；真实浏览器进程重启；原生会话恢复后重建folder映射；完全相同内容的两个group暂停自动恢复；popup选择旧folder后恢复；停止真实worker后由事件唤醒并继续使用session映射；popup立即同步。
 
-v1.1.1的21组真实浏览器检查全部通过，runtimeErrors为空。保留v1.1的17组检查：默认关闭与60秒输入框；两个实际Chrome窗口里的3个groups及其名称和折叠组；打开面板与列表刷新不写bookmarks；关闭时手动新增和删除；45秒输入值保存及alarm重建；暂停后导航不写bookmarks但名称列表更新；实际30秒周期alarm到时扫描；paused状态下从所选folder读取离线修改并恢复重复URL、顺序和紫色；复用原folder和原bookmark ID；恢复后启用自动同步继续更新；浏览器重启后开关与30秒周期保持。
+v1.2.0的29组真实浏览器检查全部通过，runtimeErrors为空。保留此前v1.1.1的21组检查。保留v1.1的17组检查：默认关闭与60秒输入框；两个实际Chrome窗口里的3个groups及其名称和折叠组；打开面板与列表刷新不写bookmarks；关闭时手动新增和删除；45秒输入值保存及alarm重建；暂停后导航不写bookmarks但名称列表更新；实际30秒周期alarm到时扫描；paused状态下从所选folder读取离线修改并恢复重复URL、顺序和紫色；复用原folder和原bookmark ID；恢复后启用自动同步继续更新；浏览器重启后开关与30秒周期保持。
 
 新增4组检查：重复同步及两次真实`chrome.runtime.reload()`后原UUID、folder和重复bookmark ID保持；明确关闭后用新的原生group/tab ID重建两次，folder数量不增加；解除后经过独立扫描，再对原tabs分组和改名，继续更新原folder；暂停时改变名称及全部URL后真实reload，先提示选择原folder，确认后继续更新原folder。最后一组同时检查面板未默认选择新建、确认按钮在未选择时禁用。普通同步和重新加载不会额外保留历史folder。
 
@@ -33,12 +33,24 @@ v1.1.1的21组真实浏览器检查全部通过，runtimeErrors为空。保留v1
 
 Chrome自动恢复原生group并改变group ID后，仍关联到原folder，bookmark ID保持。原始ID、alarm的scheduledTime与实际同步时间均记录在`data/browser-test.json`。第一次新增测试发现Chrome原生定时器调用的receiver问题，已修正，失败和重试记录保存在`data/browser-runs/`。
 
-新增reload检查初次失败的测试环境原因已确认：隔离profile没有开启开发者模式，reload后Chrome将扩展禁用，`disableReasons.unsupportedDeveloperExtension`为true。测试脚本已在隔离profile开启开发者模式，匹配README的Load unpacked安装步骤；reload关闭旧扩展页面后重新打开面板，再读取关联。原始禁用诊断在`data/browser-runs/reload-developer-mode-disabled.json`，调整后的诊断在`data/reload-diagnostic.json`，处理脚本为`scripts/reload-diagnostic.mjs`。最终21组检查在同一版本源码上完整重跑通过。
+新增reload检查初次失败的测试环境原因已确认：隔离profile没有开启开发者模式，reload后Chrome将扩展禁用，`disableReasons.unsupportedDeveloperExtension`为true。测试脚本已在隔离profile开启开发者模式，匹配README的Load unpacked安装步骤；reload关闭旧扩展页面后重新打开面板，再读取关联。原始禁用诊断在`data/browser-runs/reload-developer-mode-disabled.json`，调整后的诊断在`data/reload-diagnostic.json`，处理脚本为`scripts/reload-diagnostic.mjs`。v1.1.1的21组检查完整重跑通过；本次v1.2.0在同一交付源码上完成29组检查。
 
-浏览器原始结果、前后groups/storage/bookmark tree、运行时间、版本、profile路径及源码SHA256在`data/browser-test.json`。扩展各文件SHA256与`data/static-tests.json`及交付代码逐一一致。每次新的运行还保存到`data/browser-runs/`。`data/popup.png`、`data/popup-recovery.png`、`data/popup-settings-off.png`和`data/popup-restore.png`分别记录正常状态、恢复冲突、默认关闭与跨窗口检测、从书签恢复的界面。`data/popup-single-folder.png`记录重新加载后全部线索变化时要求选择原folder的界面。测试profile保留在`data/browser-profile/`，不纳入Git。
+浏览器原始结果、前后groups/storage/bookmark tree、运行时间、版本、profile路径及源码SHA256在`data/browser-test.json`。扩展各文件SHA256与`data/static-tests.json`及交付代码逐一一致。执行`node scripts/verify-source.mjs`可复核，结果在`data/source-verification.json`。每次新的运行还保存到`data/browser-runs/`。`data/popup.png`、`data/popup-recovery.png`、`data/popup-settings-off.png`和`data/popup-restore.png`分别记录正常状态、恢复冲突、默认关闭与跨窗口检测、从书签恢复的界面。`data/popup-single-folder.png`记录重新加载后全部线索变化时要求选择原folder的界面。测试profile保留在`data/browser-profile/`，不纳入Git。
+
+## v1.2已删除列表与云关联
+
+新增22项模拟测试：folder删除、父目录删除、移动不误判、临时读取失败不当成删除、写入中途folder消失、逐个和全部清除、已恢复folder拒绝清除、清除后不保留folder/bookmark ID、worker及浏览器重启后暂停、身份不唯一时选择group、明确恢复已有folder或新folder、全部线索变化后保守暂停、原生group ID复用不覆盖暂停身份；另验证云关联开关、标记发布和颜色、不同profile本机ID导入、重复URL恢复、同名不同UUID、重复或无效标记冲突暂停、迟到的云副本不复活已清除身份、普通自动扫描不覆盖远端编辑、手动同步和实际本机变化继续更新、默认关闭及设置持久化，设置写入失败不会使实际云开关偏离已保存状态。
+
+新增8组真实浏览器检查：云开关默认关闭和实际about:blank书签标记；颜色随原生事件更新而普通书签保持；模拟传输后的真实书签导入和恢复固定UUID、橙色及两个重复URL；未变化的本机group不覆盖远端书签编辑，本机tab导航继续更新；删除live folder后正常恢复列表移除、逐个确认和取消；清除后自动同步及真实reload不重建原folder、暂停身份保持；明确选择新folder后才恢复写入；两个已关闭快照的全部清除确认和取消；关闭云开关后标记保留、停止颜色发布、真实reload保持设置。相关检查按连续操作合并为8组，细节和实际ID记录在原始结果中。
+
+本次完整测试首轮因旧测试遗漏cloudSync默认字段而中止；第二轮的批量清除场景尝试在仍有原生同内容恢复冲突时新建两个测试group，被既有恢复保护暂停，未取得测试所假设的record。测试现改为使用两个已经确认关闭的旧快照，匹配批量清除场景。失败原始记录保留在data/browser-runs，不用失败结果作为通过证据。最后一次完整29组检查通过。
+
+界面截图data/popup-cloud.png和data/popup-deleted-confirmation.png分别记录云开关及本地书签提示、已删除记录的可取消确认界面。已查看实际截图，布局、文本和控件可读。Google云端传输未验证：测试profile未登录Google账号，没有改动用户日常Chrome的同步设置或书签。
 
 ## 验证范围
 
-用户已确认v1.0在日常Chrome可用。v1.1.1的自动化使用隔离的macOS Chrome for Testing152，尚未替用户重新加载日常Chrome中的扩展。
+用户已确认v1.0在日常Chrome可用。v1.2.0的自动化使用隔离的macOS Chrome for Testing152，尚未替用户重新加载日常Chrome中的扩展。
 
-电脑休眠后恢复、超大规模group和Chrome云书签同步环境没有单独做长时间验证。group跨窗口移动、瞬间写入故障和事务中途关闭的边界由模拟测试验证。Chrome没有稳定的跨重启group标识，无法辨认的情况须由popup选择。旧版未记录的颜色无法找回，恢复列表限于本扩展保存的folder，子folder不展开。
+电脑休眠后恢复、超大规模group和真实Google账号之间的书签传输没有单独验证。云关联测试验证到达本机后的书签标记导入、当前profile的ID重建、颜色及恢复；不能据此声称两台登录设备已完成实际云端同步。Chrome134+的账号书签与本地书签字段来自官方Bookmarks API，本次无登录profile实际显示本地书签，账号书签优先选择由模拟测试覆盖。
+
+group跨窗口移动、瞬间写入故障和事务中途关闭由模拟测试验证。Chrome没有稳定的跨重启group标识，无法辨认的情况须由popup选择。未确认的暂停身份可能使新group也先暂停，须明确选择避免误重建。旧版未记录的颜色无法找回，恢复列表限于本扩展管理或从合法云标记导入的folder，子folder不展开。

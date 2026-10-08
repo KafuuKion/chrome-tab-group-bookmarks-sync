@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-10-08",
+  "platform": "macOS desktop Chrome",
+  "sources": [
+    {"url": "https://support.google.com/chrome/answer/2391819?co=GENIE.Platform%3DDesktop&hl=ja", "findings": ["Ungroup keeps tabs open while removing the saved group across the same Google account.", "Delete removes the saved group across the same Google account.", "Close preserves the saved group for reopening."]},
+    {"url": "https://chromium.googlesource.com/chromium/src/%2B/815c5cff075fb58c5ec93d967479af57312a5894/chrome/browser/ui/tabs/saved_tab_groups/saved_tab_group_utils.cc", "findings": ["DeleteSavedGroup removes the saved record and invokes RemoveGroupFromTabstrip for an open group.", "RemoveGroupFromTabstrip invokes CloseAllTabsInGroup.", "UngroupSavedGroup invokes RemoveFromGroup."]},
+    {"url": "https://developer.chrome.com/docs/extensions/reference/api/bookmarks", "findings": ["Bookmark IDs are unique within a profile and remain valid after browser restart.", "Chrome134+ syncing identifies whether a bookmark node is in built-in account storage."]}
+  ],
+  "extensionBehavior": "All disappearing groups preserve the original bookmark folder as the last successful snapshot. Only bookmark folder deletion creates a deleted record and a paused group."
+}

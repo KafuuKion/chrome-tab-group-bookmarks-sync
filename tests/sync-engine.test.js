@@ -131,13 +131,11 @@ test('incognito groups are excluded', async () => {
   assert.equal((await f.engine.reconcile()).activeCount, 0); assert.equal(f.nodes.size, 2);
 });
 
-test('manual bookmark changes repaired, user subfolders preserved, deleted group folder rebuilt', async () => {
+test('manual direct bookmarks repaired and user subfolders preserved', async () => {
   const f = fixture(); f.group(); f.tab(10); await f.engine.reconcile(); const folderId = f.record().folderId;
   const nested = await f.api.bookmarks.create({ parentId: folderId, title: 'Manual child folder' });
   await f.api.bookmarks.create({ parentId: folderId, title: 'Manual bookmark', url: 'https://manual.test' });
   await f.engine.reconcile(); assert.ok(f.nodes.has(nested.id)); assert.equal(f.children(folderId).filter((node) => node.url).length, 1);
-  for (const node of f.children(folderId)) f.nodes.delete(node.id); f.nodes.delete(folderId);
-  await f.engine.reconcile(); assert.notEqual(f.record().folderId, folderId); assert.equal(f.children(f.record().folderId).length, 1);
 });
 
 test('transient write error leaves a journal, worker resumes and converges without duplicate bookmarks', async () => {

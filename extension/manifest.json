@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tab Group Bookmarks Sync",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "将Chrome原生标签组持续同步到书签，整组关闭后保留最后快照。",
   "minimum_chrome_version": "120",
   "permissions": ["tabGroups", "tabs", "bookmarks", "storage", "alarms"],

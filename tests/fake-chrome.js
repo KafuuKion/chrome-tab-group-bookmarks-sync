@@ -40,6 +40,7 @@ export function fixture() {
       remove: async (ids) => { for (const id of Array.isArray(ids) ? ids : [ids]) tabs.delete(id); for (const [id] of groups) if (![...tabs.values()].some((tab) => tab.groupId === id)) groups.delete(id); }
     },
     bookmarks: {
+      getTree: async () => { const tree = (node) => ({ ...copy(node), ...(!node.url ? { children: children(node.id).map(tree) } : {}) }); return [{ id: '0', children: children('0').map(tree) }]; },
       get: async (id) => [copy(requireNode(id))],
       getChildren: async (id) => { requireNode(id); return copy(children(id)); },
       create: async (details) => {

@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isMarker, markerUrl, parseMarker, MARKER_TITLE } from '../extension/cloud-links.js';
 
 const require = createRequire(import.meta.url);
 const modulePath = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -103,6 +104,7 @@ try {
   await waitFor(async () => (await status()).detectedGroups.length === 3, '检测所有普通窗口的3个group');
   await popup.waitForFunction(() => document.querySelectorAll('#group-list li').length === 3);
   assert.equal(await popup.locator('#auto-sync').isChecked(), false);
+  assert.equal(await popup.locator('#cloud-sync').isChecked(), false);
   assert.equal(await popup.locator('#scan-seconds').inputValue(), '60');
   assert.deepEqual(await popup.locator('#group-list strong').allTextContents(), ['Research', 'Research', 'Other window']);
   await new Promise((done) => setTimeout(done, 1800));
@@ -248,7 +250,7 @@ try {
   await popup.close();
   await context.close(); context = null;
   await launch(['--restore-last-session']);
-  assert.deepEqual((await status()).settings, { autoSync: true, scanSeconds: 30 });
+  assert.deepEqual((await status()).settings, { autoSync: true, scanSeconds: 30, cloudSync: false });
   await popup.waitForFunction(() => document.getElementById('auto-sync').checked && document.getElementById('scan-seconds').value === '30');
   pass('自动同步开关和周期在真实浏览器重启后保持');
   let restored = await popup.evaluate(() => chrome.tabGroups.query({}));
@@ -352,6 +354,106 @@ try {
   assert.equal(await popup.locator('#error').isVisible(), false);
   await popup.locator('body').screenshot({ path: resolve(data, 'popup.png') });
   pass('popup状态与立即同步可用');
+  // Opt-in marker publication uses real bookmarks APIs; this profile has no Google account.
+  const beforeCloud = await entries(singleRecord.folderId);
+  await popup.locator('#cloud-sync').check();
+  await waitFor(async () => (await status()).settings.cloudSync && (await entries(singleRecord.folderId)).some(isMarker), '开启云关联并发布真实书签标记');
+  assert.deepEqual((await entries(singleRecord.folderId)).filter((node) => !isMarker(node)), beforeCloud);
+  let marker = (await entries(singleRecord.folderId)).find(isMarker);
+  assert.equal(parseMarker(marker).id, singleRecord.id);
+  await popup.evaluate((id) => chrome.tabGroups.update(id, { color: 'cyan' }), regroupedId);
+  await waitFor(async () => parseMarker((await entries(singleRecord.folderId)).find(isMarker))?.color === 'cyan', '原生颜色事件写入云标记');
+  await popup.locator('body').screenshot({ path: resolve(data, 'popup-cloud.png') });
+  pass('云关联默认关闭，开启仅添加专用标记，实际about:blank书签可读，颜色随标记更新');
+
+  const importedId = '80000000-0000-4000-8000-000000000001';
+  const incoming = await popup.evaluate(async ({ rootId, urls, url, title }) => {
+    const folder = await chrome.bookmarks.create({ parentId: rootId, title: 'Imported group' });
+    for (const u of urls) await chrome.bookmarks.create({ parentId: folder.id, title: 'Imported bookmark', url: u });
+    await chrome.bookmarks.create({ parentId: folder.id, title, url });
+    return folder;
+  }, { rootId: (await status()).rootId, urls: [`${base}/cloud-duplicate`, `${base}/cloud-duplicate`], url: markerUrl({ id: importedId, color: 'orange' }), title: MARKER_TITLE });
+  await waitFor(async () => (await status()).folders.some((folder) => folder.id === importedId && folder.folderId === incoming.id), '由实际书签标记导入本机folder ID');
+  await popup.waitForFunction((id) => [...document.querySelector('#restore-folder').options].some((option) => option.value === id), importedId);
+  await popup.locator('#restore-folder').selectOption(importedId);
+  await popup.locator('#restore').click();
+  const importedGroup = await waitFor(async () => (await popup.evaluate((id) => chrome.tabGroups.query({}), importedId)).find((group) => group.title === 'Imported group'), '标记导入后恢复group');
+  const importedTabs = await popup.evaluate((id) => chrome.tabs.query({ groupId: id }), importedGroup.id);
+  assert.equal(importedTabs.length, 2); assert.ok(importedTabs.every((tab) => tab.url === `${base}/cloud-duplicate`)); assert.equal(importedGroup.color, 'orange');
+  assert.equal((await record(importedGroup.id)).id, importedId); assert.equal((await record(importedGroup.id)).folderId, incoming.id);
+  pass('模拟云传输后的真实书签导入和恢复：保留固定UUID、本机folder ID、橙色与两个相同URL，不打开关联标记', { googleCloudTransportTested: false, folderId: incoming.id });
+
+  // A remote edit must not be repaired by the unchanged local group on each alarm.
+  await waitFor(async () => (await popup.evaluate((id) => chrome.tabs.query({ groupId: id }), importedGroup.id)).every((tab) => tab.status === 'complete'), '恢复的测试页完成加载');
+  await popup.locator('#sync').click(); await popup.waitForFunction(() => !document.querySelector('#sync').disabled);
+  const importedRecord = await record(importedGroup.id);
+  await popup.evaluate(({ id, url }) => chrome.bookmarks.update(id, { url, title: 'Remote edit' }), { id: importedRecord.entries[0].bookmarkId, url: `${base}/cloud-remote-edit` });
+  await popup.locator('#auto-sync').check();
+  await waitFor(async () => (await status()).settings.autoSync, '云模式自动同步开启');
+  await new Promise((done) => setTimeout(done, 1800));
+  assert.equal((await entries(incoming.id)).find((node) => node.id === importedRecord.entries[0].bookmarkId).url, `${base}/cloud-remote-edit`);
+  await popup.evaluate(({ id, url }) => chrome.tabs.update(id, { url }), { id: importedTabs[0].id, url: `${base}/cloud-local-edit` });
+  await waitFor(async () => (await entries(incoming.id)).some((node) => node.url === `${base}/cloud-local-edit`), '本机tab真实变化更新原cloud folder');
+  pass('云模式自动扫描保留远端书签编辑，本机tab变化继续更新原folder');
+  await popup.locator('#auto-sync').uncheck(); await waitFor(async () => !(await status()).settings.autoSync, '删除测试前关闭自动同步');
+
+  const deletedLive = await record(regroupedId);
+  await popup.evaluate((id) => chrome.bookmarks.removeTree(id), deletedLive.folderId);
+  await waitFor(async () => (await status()).deletedFolders.some((record) => record.id === deletedLive.id), '删除live folder移入已删除列表');
+  await popup.waitForFunction((id) => document.querySelector(`[data-record-id="${id}"]`), deletedLive.id);
+  assert.ok(!(await status()).folders.some((folder) => folder.id === deletedLive.id));
+  const deletedRow = popup.locator(`[data-record-id="${deletedLive.id}"]`);
+  await deletedRow.locator('button').click(); await popup.locator('#cancel-clear').click();
+  assert.ok((await status()).deletedFolders.some((record) => record.id === deletedLive.id));
+  await deletedRow.locator('button').click();
+  assert.equal(await popup.locator('#delete-confirmation').isVisible(), true);
+  await popup.locator('body').screenshot({ path: resolve(data, 'popup-deleted-confirmation.png') });
+  await popup.locator('#confirm-clear').click();
+  await waitFor(async () => !(await status()).deletedFolders.some((record) => record.id === deletedLive.id) && (await status()).pausedGroups.length === 1, '逐个确认清除并保留暂停');
+  const pause = (await status()).pausedGroups[0];
+  pass('真实folder删除、从正常恢复列表移除、确认取消和逐个清除，清除后保留暂停');
+
+  await popup.locator('#auto-sync').check(); await waitFor(async () => (await status()).settings.autoSync, '暂停保护开启自动同步');
+  await popup.evaluate(({ id, url }) => chrome.tabs.update(id, { url }), { id: reopened.tabIds[0], url: `${base}/deleted-stays-paused` });
+  await new Promise((done) => setTimeout(done, 1800));
+  assert.equal(await popup.evaluate(async (id) => { try { await chrome.bookmarks.get(id); return true; } catch { return false; } }, deletedLive.folderId), false);
+  const rootBeforeReload = await entries((await status()).rootId);
+  await reloadExtension();
+  await waitFor(async () => (await status()).pausedGroups.some((item) => item.id === pause.id && item.groupId === regroupedId), '真实reload恢复暂停身份');
+  assert.deepEqual((await entries((await status()).rootId)).map((node) => node.id), rootBeforeReload.map((node) => node.id));
+  assert.ok(!(await status()).folders.some((folder) => folder.id === deletedLive.id));
+  pass('清除后自动同步和真实扩展reload不重建已删除folder，暂停身份保持');
+  await popup.locator('#auto-sync').uncheck(); await waitFor(async () => !(await status()).settings.autoSync, '明确恢复前关闭自动同步');
+  await popup.waitForFunction((id) => document.querySelector(`[data-pause-id="${id}"]`), pause.id);
+  await popup.locator(`[data-pause-id="${pause.id}"] button`).click();
+  const resumeIssue = popup.locator('.issue').filter({ hasText: 'All content changed while paused' });
+  await waitFor(async () => (await status()).issues.some((issue) => issue.groupId === regroupedId), '恢复暂停先选择folder');
+  await resumeIssue.locator('select').selectOption('');
+  await resumeIssue.locator('button').click();
+  const resumedRecord = await waitFor(async () => (await record(regroupedId))?.entries.some((entry) => entry.url.includes('/deleted-stays-paused')) && (await record(regroupedId)), '用户明确新建后恢复同步');
+  assert.notEqual(resumedRecord.folderId, deletedLive.folderId); assert.equal((await status()).pausedGroups.length, 0);
+  pass('只有点击恢复同步并明确选择新folder后才重新保存group');
+
+  const bulkRecords = (await status()).folders.filter((folder) => ['Renamed', 'Bulk close'].includes(folder.title));
+  assert.equal(bulkRecords.length, 2); assert.ok(bulkRecords.every((folder) => !folder.active));
+  await popup.evaluate(async (ids) => { for (const id of ids) await chrome.bookmarks.removeTree(id); }, bulkRecords.map((item) => item.folderId));
+  await waitFor(async () => (await status()).deletedFolders.length === 2, '两个关闭快照已删除');
+  await popup.waitForFunction(() => document.querySelector('#clear-deleted').disabled === false);
+  await popup.locator('#clear-deleted').click(); await popup.locator('#cancel-clear').click(); assert.equal((await status()).deletedFolders.length, 2);
+  await popup.locator('#clear-deleted').click(); await popup.locator('#confirm-clear').click();
+  await waitFor(async () => (await status()).deletedFolders.length === 0, '确认全部清除');
+  assert.equal((await status()).pausedGroups.length, 0); assert.ok((await entries(incoming.id)).some(isMarker));
+  pass('已关闭快照删除、全部清除确认与取消，不影响其他folder或创建暂停group');
+
+  await popup.locator('#cloud-sync').uncheck(); await waitFor(async () => !(await status()).settings.cloudSync, '关闭云关联');
+  marker = (await entries(resumedRecord.folderId)).find(isMarker); const markerBeforeDisable = marker.url;
+  await popup.evaluate((id) => chrome.tabGroups.update(id, { color: 'red' }), regroupedId);
+  await popup.locator('#sync').click(); await popup.waitForFunction(() => !document.querySelector('#sync').disabled);
+  assert.equal((await entries(resumedRecord.folderId)).find(isMarker).url, markerBeforeDisable);
+  await reloadExtension(); assert.equal((await status()).settings.cloudSync, false);
+  assert.equal((await entries(resumedRecord.folderId)).filter(isMarker).length, 1);
+  await popup.locator('body').screenshot({ path: resolve(data, 'popup.png') });
+  pass('关闭云关联保留标记，停止颜色发布，真实reload保留关闭设置，普通同步不删除标记');
   evidence.final = await snapshot();
   assert.deepEqual(evidence.runtimeErrors, []);
   evidence.result = 'passed';
