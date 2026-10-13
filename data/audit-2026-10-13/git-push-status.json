@@ -4,8 +4,12 @@
   "metadataReportedPrivate": true,
   "branch": "codex/stability-popup-redesign",
   "implementationCommit": "8a2fd2d",
-  "status": "local-only-auth-required",
-  "gitError": "fatal: could not read Username for 'https://github.com': Device not configured",
-  "authenticationError": "HTTP 401: Bad credentials (https://api.github.com/)",
-  "scope": "The verified implementation and test evidence are committed locally. No token, login code or global credential setting was recorded or changed. No remote branch publication succeeded."
+  "status": "published",
+  "scope": "The verified implementation and prior audit documentation were published to the private feature branch. This receipt records the first confirmed publication commit; later documentation commits use the same branch. Main was not modified. No token, login code or global credential setting was recorded or changed.",
+  "priorGitError": "fatal: could not read Username for 'https://github.com': Device not configured",
+  "priorAuthenticationError": "HTTP 401: Bad credentials (https://api.github.com/)",
+  "authenticationStatus": "success",
+  "liveRepositoryPrivate": true,
+  "verifiedPublicationCommit": "319459e44329aea7b6a9bbd34334abf9d85c4a2a",
+  "publicationVerifiedAgainstLocalHead": true
 }

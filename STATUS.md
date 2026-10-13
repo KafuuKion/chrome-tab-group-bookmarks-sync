@@ -14,4 +14,4 @@
 
 项目入口：README.md、docs/design.md、docs/user-behavior-audit-2026-10-13.md、docs/validation.md。原始记录在data，处理和测试脚本在scripts和tests；最新源码核对为data/source-verification.json，失败运行保留在data/browser-runs。
 
-仓库：https://github.com/KafuuKion/chrome-tab-group-bookmarks-sync，仓库元数据返回isPrivate=true。本轮代码提交为8a2fd2d，分支codex/stability-popup-redesign，main保持原历史。推送尚未完成：Git默认钥匙串读取失败；改用现有GitHub登录的单次credential helper仍失败，认证状态实际返回HTTP401:Bad credentials。已向用户提出重新登录后再推送；没有输出令牌、修改全局凭据设置或生成登录代码。身份恢复后先核对认证，再推送当前分支并读回远端提交。没有主动重新加载日常Chrome的扩展；在chrome://extensions重新加载同一extension目录即可使用本地更新。没有发布Chrome Web Store版本。
+仓库：https://github.com/KafuuKion/chrome-tab-group-bookmarks-sync。2026-10-13用户重新登录后，认证状态恢复成功，实时仓库API确认private=true。代码提交8a2fd2d及此前状态留档已推送到codex/stability-popup-redesign分支，并读回远端提交319459e44329aea7b6a9bbd34334abf9d85c4a2a，与当时本地HEAD一致。main未由本轮修改。先前的HTTP401认证失败已解决；一次自动权限审核超时未执行，允许的一次重试推送成功。没有输出令牌或修改全局凭据设置。此段及推送回执作为后续文档提交同步到同一分支，最新分支提交以Git为准。没有主动重新加载日常Chrome的扩展；在chrome://extensions重新加载同一extension目录即可使用本地更新。没有发布Chrome Web Store版本。
