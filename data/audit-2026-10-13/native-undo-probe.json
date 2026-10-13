@@ -1,0 +1,6 @@
+{
+  "scope": "Temporary isolated Chrome for Testing profile; no daily profile or Google account was changed.",
+  "method": "Create an ordinary test bookmark folder, select it in chrome://bookmarks, press Delete, then Meta+z. Final project end-to-end test uses these same native actions.",
+  "result": "passed",
+  "output": "items [ '\\n    ' ]\nafterDeleteKey null\ndeleted null\nundoOldId [\n  {\n    dateAdded: 1791865936920,\n    dateGroupModified: 1791865936923,\n    id: '5',\n    index: 0,\n    parentId: '1',\n    syncing: false,\n    title: 'UndoProbe'\n  }\n]\nchildren [\n  {\n    dateAdded: 1791865936920,\n    dateGroupModified: 1791865936923,\n    id: '5',\n    index: 0,\n    parentId: '1',\n    syncing: false,\n    title: 'UndoProbe'\n  }\n]\n"
+}

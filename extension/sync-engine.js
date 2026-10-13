@@ -8,6 +8,9 @@ const signature = (entries) => JSON.stringify(entries.map((entry) => entry.url).
 const folderTitle = (title) => title || '未命名标签组';
 const tabEntries = (tabs) => tabs.filter((tab) => !tab.incognito && tab.url).sort((a, b) => a.index - b.index).map((tab) => ({ tabId: tab.id, url: tab.url, title: tab.title || tab.url }));
 const sameEntries = (a, b) => JSON.stringify(a.map(({ tabId, url, title }) => ({ tabId, url, title }))) === JSON.stringify(b.map(({ tabId, url, title }) => ({ tabId, url, title })));
+const browserSnapshot = (group, entries) => ({ title: group.title || '', entries: entries.map(({ url, title }) => ({ url, title })) });
+const sameBrowserSnapshot = (a, b) => a?.title === b.title && Array.isArray(a.entries) && a.entries.length === b.entries.length && a.entries.every((entry, index) => entry.url === b.entries[index].url && entry.title === b.entries[index].title);
+const matchesRecord = (record, entries) => [record.entries, record.localSnapshot?.entries].some((list) => list?.length && signature(list) === signature(entries));
 
 export class SyncEngine {
   constructor(api, { now = Date.now, uuid = () => crypto.randomUUID() } = {}) {
@@ -32,18 +35,26 @@ export class SyncEngine {
   async load() {
     if (this.state && this.session) return;
     const stored = await this.api.storage.local.get(STATE_KEY);
-    this.state = stored[STATE_KEY] || { version: 1, records: {}, rootId: null, rootToken: this.uuid() };
-    if (this.state.version !== 1) throw new Error('不支持的映射数据版本，请保留现有书签并检查扩展版本。');
-    const sessionData = await this.api.storage.session.get(SESSION_KEY);
-    this.session = sessionData[SESSION_KEY];
-    if (!this.session) {
-      this.session = { epoch: this.uuid(), bindings: {}, recovery: Object.values(this.state.records).filter((record) => record.status === 'active' || record.status === 'snapshot').map((record) => record.id), pending: {}, issues: {} };
-      await this.saveSession();
+    const state = stored[STATE_KEY] ? clone(stored[STATE_KEY]) : { version: 1, records: {}, rootId: null, rootToken: this.uuid() };
+    if (state.version !== 1) throw new Error('不支持的映射数据版本，请保留现有书签并检查扩展版本。');
+    state.pausedGroups ||= {};
+    state.cloudIgnoredIds ||= {};
+    for (const record of Object.values(state.records)) {
+      // Older cloud reads could replace this cache with remote titles even when an epoch exists.
+      // Only a new native observation can establish a reliable local baseline.
+      if (record.folderId && !Object.hasOwn(record, 'localSnapshot')) record.localSnapshot = null;
+      if (record.localColor === undefined && record.color !== undefined && record.localSnapshot !== null) record.localColor = record.color;
     }
-    this.state.pausedGroups ||= {};
-    this.state.cloudIgnoredIds ||= {};
-    this.session.paused ||= {};
-    this.session.blocked ||= {};
+    const sessionData = await this.api.storage.session.get(SESSION_KEY);
+    const session = sessionData[SESSION_KEY] ? clone(sessionData[SESSION_KEY]) : { epoch: this.uuid(), bindings: {}, recovery: Object.values(state.records).filter((record) => record.status === 'active' || record.status === 'snapshot').map((record) => record.id), pending: {}, issues: {} };
+    session.paused ||= {};
+    session.blocked ||= {};
+    // Publish the loaded objects only after every required checkpoint succeeds.
+    // A failed first save must remain retryable in the same worker.
+    if (JSON.stringify(state) !== JSON.stringify(stored[STATE_KEY])) await this.api.storage.local.set({ [STATE_KEY]: state });
+    if (JSON.stringify(session) !== JSON.stringify(sessionData[SESSION_KEY])) await this.api.storage.session.set({ [SESSION_KEY]: session });
+    this.state = state;
+    this.session = session;
   }
   async saveState() { await this.api.storage.local.set({ [STATE_KEY]: this.state }); }
   async saveSession() { await this.api.storage.session.set({ [SESSION_KEY]: this.session }); }
@@ -55,7 +66,7 @@ export class SyncEngine {
     });
   }
   async refreshCloud() {
-    this.cloudConflicts = []; this.cloudFolders = [];
+    this.cloudConflicts = []; this.cloudFolders = []; this.cloudRecovery = {};
     if (!this.cloudEnabled) return;
     const folders = scanCloudFolders(await this.api.bookmarks.getTree());
     const before = JSON.stringify(this.state);
@@ -72,13 +83,16 @@ export class SyncEngine {
       const link = links[0];
       let record = this.state.records[link.id];
       // Deletion is a local pause decision. A late cloud copy cannot silently resume it.
-      if (record?.status === 'deleted') continue;
+      if (record?.status === 'deleted') {
+        this.cloudRecovery[record.id] = [{ folderId: node.id, title: node.title, tabCount: (node.children || []).filter((child) => child.url && !isMarker(child)).length, color: link.color, syncing: node.syncing ?? null }];
+        continue;
+      }
       if (record && record.folderId !== node.id) {
         this.cloudConflicts.push({ folderId: node.id, title: node.title, reason: '该身份已关联本机另一folder' });
         continue;
       }
       if (!record) {
-        record = { id: link.id, folderId: node.id, title: node.title, entries: [], status: 'snapshot' };
+        record = { id: link.id, folderId: node.id, title: node.title, entries: [], status: 'snapshot', localSnapshot: null };
         this.state.records[link.id] = record;
         this.session.recovery.push(link.id);
         if (!this.state.rootId && folder.parent?.title === ROOT_TITLE) this.state.rootId = folder.parent.id;
@@ -96,8 +110,10 @@ export class SyncEngine {
     if (JSON.stringify(this.state) !== before) await this.saveState();
     if (JSON.stringify(this.session) !== beforeSession) await this.saveSession();
   }
-  async publishCloudRecord(record) {
+  async publishCloudRecord(record, { forceColor = false } = {}) {
     if (!this.cloudEnabled || record.status === 'deleted' || !record.folderId) return;
+    if (forceColor && !record.pendingColor) { record.pendingColor = true; await this.saveState(); }
+    forceColor ||= !!record.pendingColor;
     const folder = await this.getNode(record.folderId);
     if (!folder) return;
     const markers = (await this.api.bookmarks.getChildren(folder.id)).filter(isMarker);
@@ -105,7 +121,8 @@ export class SyncEngine {
     // Never overwrite an unknown or conflicting identity.
     if (markers.some((node) => node.url !== url) && scanCloudFolders([{ ...folder, children: markers }]).some((item) => !item.valid || item.links[0].id !== record.id)) throw new Error('云关联标记与本机身份冲突，请先清理书签标记。');
     if (!markers.length) await this.api.bookmarks.create({ parentId: folder.id, title: MARKER_TITLE, url });
-    else for (const marker of markers) if (marker.url !== url || marker.title !== MARKER_TITLE) await this.api.bookmarks.update(marker.id, { title: MARKER_TITLE, url });
+    else for (const marker of markers) if ((forceColor && marker.url !== url) || marker.title !== MARKER_TITLE) await this.api.bookmarks.update(marker.id, { title: MARKER_TITLE, ...(forceColor ? { url } : {}) });
+    if (record.pendingColor) { delete record.pendingColor; await this.saveState(); }
   }
   async publishCloud() {
     for (const record of Object.values(this.state.records)) await this.publishCloudRecord(record);
@@ -142,14 +159,20 @@ export class SyncEngine {
     const records = Object.values(this.state.records).filter((record) => record.folderId);
     // Complete all reads before changing metadata: a temporary failure is never evidence of deletion.
     const nodes = await Promise.all(records.map((record) => this.getNode(record.folderId)));
-    const root = this.state.rootId ? await this.getNode(this.state.rootId) : null;
+    const root = (this.state.rootId || this.state.missingRootId) ? await this.getNode(this.state.rootId || this.state.missingRootId) : null;
+    const parents = records.some((record) => record.accountStored) ? await this.api.bookmarks.getChildren('0') : [];
     let changed = false;
     for (let i = 0; i < records.length; i += 1) {
       const record = records[i];
-      if (!nodes[i] && record.status !== 'deleted') { this.markDeleted(record); changed = true; }
+      if (nodes[i] && typeof nodes[i].syncing === 'boolean' && record.accountStored !== nodes[i].syncing) { record.accountStored = nodes[i].syncing; changed = true; }
+      if (!nodes[i] && record.status !== 'deleted') {
+        this.markDeleted(record);
+        record.missingReason = record.accountStored && !parents.some((parent) => parent.syncing) ? 'account-unavailable' : 'deleted';
+        changed = true;
+      }
       else if (nodes[i] && record.status === 'deleted') {
         record.status = record.previousStatus || 'snapshot';
-        delete record.previousStatus; delete record.deletedAt; delete record.pausedGroup;
+        delete record.previousStatus; delete record.deletedAt; delete record.pausedGroup; delete record.missingReason;
         for (const [groupId, id] of Object.entries(this.session.paused)) if (id === record.id) {
           this.session.bindings[groupId] = record.id; delete this.session.paused[groupId];
         }
@@ -157,7 +180,8 @@ export class SyncEngine {
         changed = true;
       }
     }
-    if (this.state.rootId && !root) { this.state.rootId = null; changed = true; }
+    if (this.state.rootId && !root) { this.state.missingRootId = this.state.rootId; this.state.rootId = null; changed = true; }
+    else if (!this.state.rootId && root) { this.state.rootId = root.id; delete this.state.missingRootId; changed = true; }
     if (changed) { await this.saveState(); await this.saveSession(); }
   }
   async refreshPaused(live) {
@@ -180,10 +204,17 @@ export class SyncEngine {
     const unbound = [...live.entries()].filter(([id]) => !this.session.bindings[id] && !this.session.paused[id]);
     const available = pauses.filter((pause) => !claimed.has(pause.id));
     const choices = new Map();
+    const eligibleByGroup = new Map();
+    const excludedByGroup = new Map();
     for (const [id, current] of unbound) {
       if (!current.entries) continue;
-      const sameSession = available.filter((pause) => pause.epoch === this.session.epoch && ((pause.wasOpen && pause.groupId === Number(id)) || (pause.entries.length === current.entries.length && pause.entries.every((entry) => current.entries.some((tab) => tab.tabId === entry.tabId)))));
-      choices.set(id, sameSession.length ? sameSession : available.filter((pause) => pause.entries.length && signature(pause.entries) === signature(current.entries)));
+      const independent = Object.values(this.state.records).filter((record) => record.status !== 'deleted' && record.independentPauseIds?.length && !Object.values(this.session.bindings).includes(record.id) && ((matchesRecord(record, current.entries)) || (record.status === 'active' && record.epoch === this.session.epoch && record.groupId === Number(id) && !this.removedGroups.has(Number(id)))));
+      const excluded = new Set(independent.flatMap((record) => record.independentPauseIds));
+      excludedByGroup.set(id, excluded);
+      const eligible = available.filter((pause) => !excluded.has(pause.id));
+      eligibleByGroup.set(id, eligible);
+      const sameSession = eligible.filter((pause) => pause.epoch === this.session.epoch && ((pause.wasOpen && pause.groupId === Number(id)) || (pause.entries.length === current.entries.length && pause.entries.every((entry) => current.entries.some((tab) => tab.tabId === entry.tabId)))));
+      choices.set(id, sameSession.length ? sameSession : eligible.filter((pause) => pause.entries.length && signature(pause.entries) === signature(current.entries)));
     }
     const previousBlocked = this.session.blocked;
     this.session.blocked = {};
@@ -191,16 +222,17 @@ export class SyncEngine {
       if (!current.entries) continue;
       const candidates = choices.get(id) || [];
       const competitors = candidates.length === 1 ? [...choices.values()].filter((list) => list.some((pause) => pause.id === candidates[0].id)).length : 0;
-      const hasFolderMatch = Object.values(this.state.records).some((record) => record.status !== 'deleted' && !Object.values(this.session.bindings).includes(record.id) && record.entries.length && signature(record.entries) === signature(current.entries));
+      const hasFolderMatch = Object.values(this.state.records).some((record) => record.status !== 'deleted' && !Object.values(this.session.bindings).includes(record.id) && ((matchesRecord(record, current.entries)) || (record.independentPauseIds?.length && record.status === 'active' && record.epoch === this.session.epoch && record.groupId === Number(id) && !this.removedGroups.has(Number(id)))));
       if (candidates.length === 1 && competitors === 1 && !hasFolderMatch) {
         const pause = candidates[0];
         this.session.paused[id] = pause.id;
         Object.assign(pause, { title: current.group.title || '', entries: clone(current.entries), epoch: this.session.epoch, groupId: Number(id), wasOpen: true });
       } else {
-        const related = candidates.length ? candidates : available.filter((pause) => pause.wasOpen || pause.title === (current.group.title || '') || pause.entries.some((entry) => current.entries.some((tab) => tab.url === entry.url)));
+        const eligible = eligibleByGroup.get(id) || available;
+        const related = candidates.length ? candidates : eligible.filter((pause) => pause.wasOpen || pause.title === (current.group.title || '') || pause.entries.some((entry) => current.entries.some((tab) => tab.url === entry.url)));
         // No stable native group ID exists after closure. Unknown groups require a choice while a pause remains unclaimed.
-        if (!related.length && !hasFolderMatch) related.push(...available);
-        for (const pause of pauses) if (pause.resumePending && previousBlocked[id]?.includes(pause.id) && !related.includes(pause)) related.push(pause);
+        if (!related.length && !hasFolderMatch) related.push(...eligible);
+        for (const pause of pauses) if (!excludedByGroup.get(id)?.has(pause.id) && pause.resumePending && previousBlocked[id]?.includes(pause.id) && !related.includes(pause)) related.push(pause);
         if (related.length) this.session.blocked[id] = related.map((pause) => pause.id);
       }
     }
@@ -261,8 +293,8 @@ export class SyncEngine {
       const tabs = await this.api.tabs.query({ groupId: Number(id) });
       if (!tabs.length || tabs.some((tab) => tab.incognito)) return null;
       // A temporarily missing committed URL is not evidence that a tab disappeared.
-      if (tabs.some((tab) => !tab.url)) return { group, entries: null };
-      return { group, entries: tabEntries(tabs) };
+      if (tabs.some((tab) => !tab.url)) return { group, entries: null, ready: false };
+      return { group, entries: tabEntries(tabs), ready: !tabs.some((tab) => tab.status === 'loading') };
     } catch (error) {
       if (/no group|not found|invalid group|can't find/i.test(String(error))) return null;
       throw error;
@@ -375,25 +407,27 @@ export class SyncEngine {
         for (const id of Object.keys(this.session.issues)) if (!live.has(id)) delete this.session.issues[id];
         const claimed = new Set(Object.values(this.session.bindings));
         const available = Object.values(this.state.records).filter((record) => !claimed.has(record.id) && (record.status === 'snapshot' || this.session.recovery.includes(record.id)));
+        const waitingForRecovery = available.length > 0 && [...live].some(([id, current]) => !current.entries && !this.session.bindings[id]);
         const unbound = [...live.entries()].filter(([id]) => !this.session.bindings[id] && !this.session.paused[id] && !this.session.blocked[id]);
         // Resolve all candidates against the whole live set, so the first group cannot steal an ambiguous folder.
         const choices = new Map();
         for (const [id, current] of unbound) {
           if (!current.entries) continue;
           const moved = Object.values(this.state.records).filter((record) => !claimed.has(record.id) && record.epoch === this.session.epoch && ((record.status === 'active' && record.groupId === Number(id)) || (record.status === 'snapshot' && record.entries.length === current.entries.length && record.entries.every((old) => current.entries.some((entry) => entry.tabId === old.tabId)))));
-          const matching = available.filter((record) => record.entries.length && signature(record.entries) === signature(current.entries));
+          const matching = available.filter((record) => matchesRecord(record, current.entries));
           choices.set(id, moved.length ? moved : matching);
         }
         for (const [id, current] of unbound) {
           if (!current.entries || this.closingWindows.has(current.group.windowId)) continue;
           const candidates = choices.get(id) || [];
           const competitors = candidates.length === 1 ? [...choices.values()].filter((list) => list.some((record) => record.id === candidates[0].id)).length : 0;
-          if (candidates.length === 1 && competitors === 1 && !this.session.issues[id]?.forceChoice) {
+          if (!waitingForRecovery && candidates.length === 1 && competitors === 1 && !this.session.issues[id]?.forceChoice) {
             await this.bind(id, candidates[0]);
           }
         }
         for (const [id, current] of unbound) {
           if (this.session.bindings[id] || !current.entries || this.closingWindows.has(current.group.windowId)) continue;
+          if (waitingForRecovery) continue;
           const candidates = choices.get(id) || [];
           if (candidates.length || this.session.issues[id] || available.some((old) => !Object.values(this.session.bindings).includes(old.id) && (old.status === 'active' || old.title === (current.group.title || '') || old.entries.some((entry) => current.entries.some((tab) => tab.url === entry.url))))) {
             // After reload, changed URLs and a renamed group can erase all matching clues.
@@ -407,15 +441,57 @@ export class SyncEngine {
         for (const [id, current] of live) {
           const record = this.state.records[this.session.bindings[id]];
           if (!record || record.status === 'deleted' || !current.entries || this.closingWindows.has(current.group.windowId)) continue;
+          if (!repairBookmarks && record.epoch !== this.session.epoch && !current.ready) continue;
           try {
             record.windowId = current.group.windowId;
+            const colorChanged = record.localColor !== undefined && record.localColor !== current.group.color;
             record.color = current.group.color;
+            record.localColor = current.group.color;
             if (record.transaction) await this.rollback(record);
             const desired = current.entries;
-            if (!repairBookmarks && record.epoch === this.session.epoch && record.title === (current.group.title || '') && sameEntries(record.entries, desired)) { await this.publishCloudRecord(record); continue; }
+            const source = browserSnapshot(current.group, desired);
+            const desiredById = new Map(desired.map((entry) => [entry.tabId, entry]));
+            const sameEpoch = record.epoch === this.session.epoch;
+            const knownByUrl = new Map();
+            let nativeIdentityChanged = false;
+            if (sameEpoch && record.localSnapshot !== null) {
+              for (const entry of record.entries) {
+                if (!Number.isInteger(entry.tabId)) continue;
+                const currentTab = desiredById.get(entry.tabId);
+                if (!currentTab) { nativeIdentityChanged = true; continue; }
+                if (!knownByUrl.has(currentTab.url)) knownByUrl.set(currentTab.url, []);
+                knownByUrl.get(currentTab.url).push(entry.tabId);
+              }
+              const knownIds = new Set([...knownByUrl.values()].flat());
+              const currentByUrl = new Map();
+              for (const entry of desired) if (knownIds.has(entry.tabId)) {
+                if (!currentByUrl.has(entry.url)) currentByUrl.set(entry.url, []);
+                currentByUrl.get(entry.url).push(entry.tabId);
+              }
+              // Equal URL/title content can hide a native reorder or replacement of duplicate tabs.
+              nativeIdentityChanged ||= [...knownByUrl].some(([url, ids]) => JSON.stringify(ids) !== JSON.stringify(currentByUrl.get(url)));
+            }
+            if (!repairBookmarks && record.folderId && !nativeIdentityChanged && (record.localSnapshot === null || sameBrowserSnapshot(record.localSnapshot, source))) {
+              record.localSnapshot = source;
+              const retainedIds = new Set(sameEpoch ? record.entries.filter((entry) => desiredById.has(entry.tabId)).map((entry) => entry.tabId) : []);
+              const byUrl = new Map();
+              for (const entry of desired) if (!retainedIds.has(entry.tabId)) { if (!byUrl.has(entry.url)) byUrl.set(entry.url, []); byUrl.get(entry.url).push(entry.tabId); }
+              for (const entry of record.entries) if (!sameEpoch || !desiredById.has(entry.tabId)) entry.tabId = byUrl.get(entry.url)?.shift();
+              record.epoch = this.session.epoch;
+              await this.publishCloudRecord(record, { forceColor: colorChanged });
+              continue;
+            }
+            if (!this.cloudEnabled && record.folderId && record.epoch === this.session.epoch && record.title === (current.group.title || '') && sameEntries(record.entries, desired)) {
+              const actualFolder = await this.getNode(record.folderId);
+              if (actualFolder && actualFolder.title === folderTitle(current.group.title)) {
+                const actual = (await this.api.bookmarks.getChildren(actualFolder.id)).filter((node) => node.url && !isMarker(node));
+                const unchanged = actual.length === desired.length && actual.every((node, index) => node.id === record.entries[index].bookmarkId && node.url === desired[index].url && node.title === desired[index].title);
+                if (unchanged) { record.localSnapshot = source; delete this.session.pending[id]; continue; }
+              }
+            }
             const removed = record.entries.filter((old) => record.epoch === this.session.epoch ? !desired.some((entry) => entry.tabId === old.tabId) : false);
             if (removed.length) {
-              const key = JSON.stringify(desired);
+              const key = JSON.stringify(desired.map((entry) => entry.tabId).sort((a, b) => a - b));
               const pending = this.session.pending[id];
               if (!pending || pending.key !== key) {
                 this.session.pending[id] = { key, since: this.now() };
@@ -427,7 +503,14 @@ export class SyncEngine {
             const fresh = await this.currentGroup(id);
             if (!fresh?.entries || !sameEntries(fresh.entries, desired) || this.closingWindows.has(fresh.group.windowId)) continue;
             const startRevision = this.revision;
-            record.transaction = { title: record.title, entries: clone(record.entries) };
+            if (this.cloudEnabled && record.folderId) {
+              const folderBefore = await this.getNode(record.folderId);
+              if (folderBefore) {
+                const oldByBookmark = new Map(record.entries.map((entry) => [entry.bookmarkId, entry]));
+                const actualEntries = (await this.api.bookmarks.getChildren(folderBefore.id)).filter((node) => node.url && !isMarker(node)).map((node) => ({ url: node.url, title: node.title || node.url, bookmarkId: node.id, tabId: oldByBookmark.get(node.id)?.tabId }));
+                record.transaction = { title: folderBefore.title, entries: actualEntries };
+              } else { this.markDeleted(record); await this.saveState(); await this.saveSession(); continue; }
+            } else record.transaction = { title: record.title, entries: clone(record.entries) };
             await this.saveState();
             const result = await this.writeFolder(record, desired);
             const folder = await this.getNode(record.folderId);
@@ -447,10 +530,11 @@ export class SyncEngine {
               record.epoch = this.session.epoch;
               record.status = 'active';
               record.updatedAt = this.now();
+              record.localSnapshot = source;
               delete record.transaction;
               delete this.session.pending[id];
               await this.saveState();
-              await this.publishCloudRecord(record);
+              await this.publishCloudRecord(record, { forceColor: repairBookmarks || colorChanged });
             }
           } catch (error) {
             await this.refreshFolders();
@@ -473,8 +557,8 @@ export class SyncEngine {
     const records = Object.values(this.state.records);
     return {
       rootId: this.state.rootId, lastSync: this.state.lastSync, error: this.state.error, activeCount: Object.keys(this.session.bindings).length, snapshotCount: records.filter((record) => record.status === 'snapshot').length, pending: Object.keys(this.session.pending).length, issues: Object.values(this.session.issues),
-      folders: records.filter((record) => record.status !== 'deleted').map((record) => ({ id: record.id, folderId: record.folderId, title: folderTitle(record.title), tabCount: record.entries.length, sampleUrl: record.entries[0]?.url || '', color: record.color || null, updatedAt: record.updatedAt, active: Object.values(this.session.bindings).includes(record.id) })),
-      deletedFolders: records.filter((record) => record.status === 'deleted').map((record) => ({ id: record.id, folderId: record.folderId, title: folderTitle(record.title), tabCount: record.entries.length, deletedAt: record.deletedAt, paused: !!record.pausedGroup })),
+      folders: records.filter((record) => record.status !== 'deleted').map((record) => ({ id: record.id, folderId: record.folderId, title: folderTitle(record.title), tabCount: record.entries.length, sampleUrl: record.entries[0]?.url || '', color: record.color || null, updatedAt: record.updatedAt, active: Object.values(this.session.bindings).includes(record.id), pendingRecovery: !!record.transaction })),
+      deletedFolders: records.filter((record) => record.status === 'deleted').map((record) => ({ id: record.id, folderId: record.folderId, title: folderTitle(record.title), tabCount: record.entries.length, deletedAt: record.deletedAt, paused: !!record.pausedGroup, missingReason: record.missingReason || 'deleted', recoveryFolders: this.cloudRecovery?.[record.id] || [] })),
       pausedGroups: Object.values(this.state.pausedGroups).map((pause) => { const groupId = Object.entries(this.session.paused).find(([, id]) => id === pause.id)?.[0]; return { id: pause.id, title: folderTitle(pause.title), tabCount: pause.entries.length, groupId: groupId === undefined ? null : Number(groupId), candidateGroupIds: Object.entries(this.session.blocked).filter(([, ids]) => ids.includes(pause.id)).map(([id]) => Number(id)), resuming: !!pause.resumePending }; }),
       cloud: { enabled: !!this.cloudEnabled, folders: this.cloudFolders || [], conflicts: this.cloudConflicts || [] }
     };
@@ -486,19 +570,83 @@ export class SyncEngine {
       const windowIds = [...new Set(visible.map((tab) => tab.windowId))].sort((a, b) => a - b);
       const live = new Map(groups.filter((group) => visible.some((tab) => tab.groupId === group.id)).map((group) => {
         const members = visible.filter((tab) => tab.groupId === group.id);
-        return [String(group.id), { group, entries: members.some((tab) => !tab.url) ? null : tabEntries(members) }];
+        return [String(group.id), { group, entries: members.some((tab) => !tab.url) ? null : tabEntries(members), ready: !members.some((tab) => tab.status === 'loading') }];
       }));
       return { detectedGroups: [...live.values()].map(({ group }) => ({ groupId: group.id, title: folderTitle(group.title), tabCount: visible.filter((tab) => tab.groupId === group.id).length, windowNumber: windowIds.indexOf(group.windowId) + 1 })), detectionError: null, live };
     } catch (error) {
       return { detectedGroups: null, detectionError: String(error?.message || error), live: null };
     }
   }
-  captureGroup(group) {
+  captureGroup(group, { removed = false } = {}) {
+    const wasUnloaded = !this.state || !this.session;
+    let expectedId = this.session?.bindings[group.id];
+    let observedTabs = expectedId ? this.state?.records[expectedId]?.entries.map((entry) => entry.tabId) || [] : [];
     return this.serial(async () => {
       await this.load();
-      const record = this.state.records[this.session.bindings[group.id]];
-      if (record && record.status !== 'deleted' && COLORS.has(group.color) && record.color !== group.color) { record.color = group.color; await this.saveState(); await this.publishCloudRecord(record); }
+      if (removed && wasUnloaded && !expectedId) {
+        expectedId = this.session.bindings[group.id];
+        observedTabs = expectedId ? this.state.records[expectedId]?.entries.map((entry) => entry.tabId) || [] : [];
+      }
+      const record = this.state.records[expectedId || (!removed && this.session.bindings[group.id])];
+      if (!record || record.status === 'deleted' || !COLORS.has(group.color)) return;
+      if (removed) {
+        if (!expectedId || record.groupId !== group.id || Object.entries(this.session.bindings).some(([id, value]) => value === expectedId && Number(id) !== group.id)) return;
+        const current = await this.currentGroup(group.id);
+        if (current && !current.entries?.some((entry) => observedTabs.includes(entry.tabId))) return;
+      } else {
+        if (this.removedGroups.has(group.id) || (expectedId && this.session.bindings[group.id] !== expectedId)) return;
+        const current = await this.currentGroup(group.id);
+        if (!current) return;
+        group = current.group;
+      }
+      if (record && record.status !== 'deleted' && COLORS.has(group.color) && record.localColor === undefined && record.localSnapshot === null) { record.localColor = group.color; await this.saveState(); return; }
+      if (record && record.status !== 'deleted' && COLORS.has(group.color) && (record.localColor ?? record.color) !== group.color) { record.color = group.color; record.localColor = group.color; await this.saveState(); await this.publishCloudRecord(record, { forceColor: true }); }
     });
+  }
+  async recoverBindings(live) {
+    const beforeState = JSON.stringify(this.state); const beforeSession = JSON.stringify(this.session);
+    for (const [groupId, recordId] of Object.entries(this.session.bindings)) {
+      const record = this.state.records[recordId]; const current = live.get(groupId);
+      const reused = this.removedGroups.has(Number(groupId)) && current?.entries && !current.entries.some((entry) => record?.entries.some((old) => old.tabId === entry.tabId));
+      if ((!current || reused || !record || record.status === 'deleted') && !record?.transaction) {
+        if (record && record.status !== 'deleted') record.status = 'snapshot';
+        delete this.session.bindings[groupId]; delete this.session.pending[groupId]; delete this.session.issues[groupId];
+      }
+    }
+    for (const id of Object.keys(this.session.issues)) if (!live.has(id)) delete this.session.issues[id];
+    const claimed = new Set(Object.values(this.session.bindings));
+    const available = Object.values(this.state.records).filter((record) => record.status !== 'deleted' && record.folderId && !claimed.has(record.id));
+    const unbound = [...live].filter(([id, current]) => current.entries && !this.session.bindings[id] && !this.session.paused[id] && !this.session.blocked[id]);
+    this.waitingForRecovery = available.length > 0 && [...live].some(([id, current]) => !current.entries && !this.session.bindings[id] && !this.session.paused[id]);
+    const choices = new Map(unbound.map(([id, current]) => {
+      const sameTabs = available.filter((record) => record.epoch === this.session.epoch && record.entries.length === current.entries.length && record.entries.every((entry) => current.entries.some((tab) => entry.tabId === tab.tabId)));
+      return [id, sameTabs.length ? sameTabs : available.filter((record) => matchesRecord(record, current.entries))];
+    }));
+    for (const [id, current] of unbound) {
+      const candidates = choices.get(id);
+      const unique = candidates.length === 1 && [...choices.values()].filter((list) => list.some((record) => record.id === candidates[0].id)).length === 1;
+      if (!this.waitingForRecovery && unique && !this.session.issues[id]?.forceChoice && !this.closingWindows.has(current.group.windowId)) await this.bind(id, candidates[0]);
+    }
+    for (const [id, current] of unbound) {
+      if (this.session.bindings[id]) continue;
+      const nowClaimed = new Set(Object.values(this.session.bindings));
+      const candidates = choices.get(id).filter((record) => !nowClaimed.has(record.id));
+      const possible = available.filter((record) => !nowClaimed.has(record.id) && (record.status === 'active' || record.title === (current.group.title || '') || record.entries.some((entry) => current.entries.some((tab) => tab.url === entry.url))));
+      if (!this.waitingForRecovery && (candidates.length || possible.length)) {
+        this.session.issues[id] = { groupId: Number(id), title: folderTitle(current.group.title), tabCount: current.entries.length, candidateIds: candidates.map((record) => record.id), possibleIds: possible.map((record) => record.id), ...(this.session.issues[id]?.forceChoice ? { forceChoice: true } : {}) };
+      }
+      else if (!this.waitingForRecovery && !this.session.issues[id]?.forceChoice && this.session.issues[id]?.possibleIds?.every((recordId) => nowClaimed.has(recordId))) delete this.session.issues[id];
+    }
+    this.uncertainRecords = new Set(Object.values(this.session.issues).flatMap((issue) => [...issue.candidateIds, ...(issue.possibleIds || [])]));
+    const loadingUnbound = [...live].some(([id, current]) => !current.entries && !this.session.bindings[id] && !this.session.paused[id]);
+    if (loadingUnbound || Object.values(this.session.issues).some((issue) => !issue.candidateIds.length)) for (const record of available) if (record.status === 'active') this.uncertainRecords.add(record.id);
+    if (this.waitingForRecovery) for (const record of available) this.uncertainRecords.add(record.id);
+    for (const [groupId, pauseId] of Object.entries(this.session.paused)) if (live.has(groupId) && this.pauseFor(pauseId)?.recordId) this.uncertainRecords.add(this.pauseFor(pauseId).recordId);
+    for (const [groupId, pauseIds] of Object.entries(this.session.blocked)) if (live.has(groupId)) {
+      for (const pauseId of pauseIds) if (this.pauseFor(pauseId)?.recordId) this.uncertainRecords.add(this.pauseFor(pauseId).recordId);
+    }
+    if (JSON.stringify(this.state) !== beforeState) await this.saveState();
+    if (JSON.stringify(this.session) !== beforeSession) await this.saveSession();
   }
   getStatus() {
     return this.serial(async () => {
@@ -506,14 +654,24 @@ export class SyncEngine {
       await this.refreshFolders();
       await this.refreshCloud();
       const { live, ...detection } = await this.detectGroups();
-      if (live) await this.refreshPaused(live);
+      if (live) { await this.refreshPaused(live); await this.recoverBindings(live); }
       const status = this.status();
       if (detection.detectedGroups) {
         const liveIds = new Set(detection.detectedGroups.map((group) => String(group.groupId)));
         const activeRecords = new Set(Object.entries(this.session.bindings).filter(([groupId]) => liveIds.has(groupId)).map(([, recordId]) => recordId));
         status.activeCount = activeRecords.size;
         for (const folder of status.folders) folder.active = activeRecords.has(folder.id);
-        for (const group of detection.detectedGroups) group.paused = !!(this.session.paused[group.groupId] || this.session.blocked[group.groupId]);
+        for (const folder of status.folders) { folder.uncertain = !folder.active && !!this.uncertainRecords?.has(folder.id); folder.waitingForBrowser = folder.uncertain && !!this.waitingForRecovery; }
+        status.snapshotCount = status.folders.filter((folder) => !folder.active && !folder.uncertain).length;
+        for (const group of detection.detectedGroups) {
+          const record = this.state.records[this.session.bindings[group.groupId]];
+          group.recordId = record?.status !== 'deleted' ? record?.id || null : null;
+          group.folderId = record?.status !== 'deleted' ? record?.folderId || null : null;
+          group.color = live.get(String(group.groupId))?.group.color || 'grey';
+          group.paused = !!(this.session.paused[group.groupId] || this.session.blocked[group.groupId]);
+          group.syncState = group.paused ? 'paused' : this.waitingForRecovery && !group.recordId ? 'loading' : this.session.issues[group.groupId] ? 'needs-choice' : group.recordId ? 'linked' : 'unlinked';
+          group.canCreateIndependent = !group.recordId && !this.session.paused[group.groupId] && !!this.session.blocked[group.groupId];
+        }
       }
       return { ...status, ...detection };
     });
@@ -560,12 +718,90 @@ export class SyncEngine {
       return this.status();
     });
   }
+  createIndependent(groupId) {
+    return this.serial(async () => {
+      await this.load();
+      await this.refreshFolders();
+      const current = await this.currentGroup(groupId);
+      if (!current?.entries) throw new Error('该标签组已关闭或仍在加载，请稍后重试。');
+      if (this.session.bindings[groupId]) throw new Error('该标签组已经关联书签folder，请刷新状态。');
+      if (this.session.paused[groupId]) throw new Error('该标签组已有明确的暂停身份，请使用恢复同步。');
+      const pending = Object.values(this.state.records).find((record) => record.status === 'active' && record.independentPauseIds?.length && record.epoch === this.session.epoch && record.groupId === Number(groupId) && !Object.values(this.session.bindings).includes(record.id) && !this.removedGroups.has(Number(groupId)));
+      if (pending) { await this.bind(groupId, pending); return this.status(); }
+      const pauseIds = this.session.blocked[groupId];
+      if (!pauseIds?.length) throw new Error('该标签组无需独立确认，请刷新状态。');
+      // Keep every old pause intact. Persist this explicit choice before binding,
+      // so a worker interruption cannot turn it back into an unknown group.
+      const record = { id: this.uuid(), folderId: null, title: current.group.title || '', entries: [], status: 'active', epoch: this.session.epoch, groupId: Number(groupId), independentPauseIds: [...pauseIds] };
+      this.state.records[record.id] = record;
+      await this.saveState();
+      await this.bind(groupId, record);
+      return this.status();
+    });
+  }
+  recoverFolder(recordId, folderId) {
+    return this.serial(async () => {
+      await this.load(); await this.refreshFolders(); await this.refreshCloud();
+      const record = this.state.records[recordId];
+      if (!this.cloudEnabled || record?.status !== 'deleted' || !this.cloudRecovery?.[recordId]?.some((folder) => folder.folderId === folderId)) throw new Error('原书签目录尚未唯一找回，请开启云关联并重新检查。');
+      if (this.cloudConflicts.length) throw new Error('云关联存在冲突，请先检查重复目录。');
+      const node = await this.getNode(folderId);
+      if (!node || node.url || node.unmodifiable) throw new Error('找回的书签目录已不可用，请重新检查。');
+      const children = await this.api.bookmarks.getChildren(folderId);
+      const link = scanCloudFolders([{ ...node, children }])[0];
+      if (!link?.valid || link.links[0].id !== recordId) throw new Error('原目录的身份标记已改变，关联未恢复。');
+      const pausedBindings = Object.entries(this.session.paused).filter(([, id]) => id === recordId);
+      const liveBindings = [];
+      for (const [groupId] of pausedBindings) { const current = await this.currentGroup(groupId); if (current) { if (!current.entries) throw new Error('关联的标签组仍在加载，请稍后重试。'); liveBindings.push(groupId); } }
+      if (liveBindings.length > 1) throw new Error('无法唯一识别打开的标签组，请先选择对应的组。');
+      const previousState = clone(this.state); const previousSession = clone(this.session);
+      try {
+        const paused = record.pausedGroup;
+        record.folderId = folderId;
+        record.title = node.title;
+        record.entries = children.filter((child) => child.url && !isMarker(child)).map((child) => ({ url: child.url, title: child.title || child.url, bookmarkId: child.id }));
+        record.color = link.links[0].color; record.accountStored = node.syncing === true; record.status = 'snapshot';
+        delete record.pendingColor;
+        delete record.deletedAt; delete record.previousStatus; delete record.missingReason; delete record.transaction;
+        if (liveBindings.length) await this.bind(liveBindings[0], record);
+        else if (paused) {
+          const pause = { ...clone(paused), id: this.uuid(), recordId: record.id };
+          this.state.pausedGroups[pause.id] = pause;
+          for (const [id, candidates] of Object.entries(this.session.blocked)) this.session.blocked[id] = candidates.map((candidate) => candidate === recordId ? pause.id : candidate);
+          for (const [id, pausedId] of Object.entries(this.session.paused)) if (pausedId === recordId) delete this.session.paused[id];
+          delete record.pausedGroup;
+        }
+        if (!this.state.rootId && node.parentId) {
+          const parent = await this.getNode(node.parentId);
+          if (parent?.title === ROOT_TITLE) { this.state.rootId = parent.id; delete this.state.missingRootId; }
+        }
+        if (!liveBindings.length && !this.session.recovery.includes(recordId)) this.session.recovery.push(recordId);
+        await this.saveState(); await this.saveSession();
+        return this.status();
+      } catch (error) {
+        this.state = previousState; this.session = previousSession;
+        await this.saveState().catch(() => {}); await this.saveSession().catch(() => {});
+        throw error;
+      }
+    });
+  }
   restore(recordId) {
     return this.serial(async () => {
       await this.load();
       await this.refreshFolders();
       await this.refreshCloud();
       if (this.cloudConflicts.length) throw new Error('云关联标记冲突，请先按面板提示清理。');
+      const { live } = await this.detectGroups();
+      if (!live) throw new Error('无法确认当前打开的标签组，请稍后重试。');
+      const pendingRecord = this.state.records[recordId];
+      if (pendingRecord?.transaction) {
+        if (Object.entries(this.session.bindings).some(([groupId, id]) => id === recordId && live.has(groupId))) throw new Error('该folder已经关联一个打开的tab group，请先关闭或解除该组。');
+        const transaction = clone(pendingRecord.transaction);
+        try { await this.rollback(pendingRecord); }
+        catch (error) { pendingRecord.transaction ||= transaction; await this.saveState().catch(() => {}); throw error; }
+      }
+      await this.refreshPaused(live); await this.recoverBindings(live);
+      if (this.uncertainRecords?.has(recordId)) throw new Error('该目录可能已对应一个打开的标签组，请先在需要处理中确认关联，避免重复打开。');
       const record = this.state.records[recordId];
       if (!record) throw new Error('找不到所选书签folder的关联记录。');
       if (record.status === 'deleted') throw new Error('所选书签folder已删除，记录已移入已删除列表。');
@@ -580,7 +816,7 @@ export class SyncEngine {
       const bookmarks = (await this.api.bookmarks.getChildren(folder.id)).filter((node) => node.url && !isMarker(node));
       if (!bookmarks.length) throw new Error('所选folder没有可恢复的直接书签。');
       const created = [];
-      const before = clone(record);
+      const beforeState = clone(this.state);
       const previousSession = clone(this.session);
       try {
         for (const bookmark of bookmarks) created.push(await this.api.tabs.create({ url: bookmark.url, active: false, ...(created.length ? { windowId: created[0].windowId } : {}) }));
@@ -596,11 +832,17 @@ export class SyncEngine {
         record.windowId = created[0].windowId;
         record.epoch = this.session.epoch;
         record.entries = bookmarks.map((bookmark, index) => ({ tabId: created[index].id, bookmarkId: bookmark.id, url: bookmark.url, title: bookmark.title || bookmark.url }));
+        record.localSnapshot = browserSnapshot({ title }, record.entries);
+        record.localColor = color;
         delete record.transaction;
         await this.bind(groupId, record);
+        const linkedPauses = new Set(Object.values(this.state.pausedGroups).filter((pause) => pause.recordId === recordId).map((pause) => pause.id));
+        for (const id of linkedPauses) delete this.state.pausedGroups[id];
+        for (const [id, candidates] of Object.entries(this.session.blocked)) { const remaining = candidates.filter((candidate) => !linkedPauses.has(candidate)); if (remaining.length) this.session.blocked[id] = remaining; else delete this.session.blocked[id]; }
+        if (linkedPauses.size) { await this.saveState(); await this.saveSession(); }
         return { groupId, folderId: folder.id, title: folderTitle(title) };
       } catch (error) {
-        this.state.records[recordId] = before;
+        this.state = beforeState;
         this.session = previousSession;
         if (created.length) await this.api.tabs.remove(created.map((tab) => tab.id)).catch((cleanupError) => console.error('关闭本次恢复创建的tabs失败:', cleanupError));
         await this.saveState(); await this.saveSession();

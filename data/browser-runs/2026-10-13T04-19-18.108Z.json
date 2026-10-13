@@ -1,0 +1,1499 @@
+{
+  "startedAt": "2026-10-13T04:19:18.108Z",
+  "executable": "/Users/kion_ct/Library/Caches/ms-playwright/chromium-1237/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "profile": "/Users/kion_ct/Documents/Dev/Chrome-tab-group-bookmarks-sync/data/browser-profile/1791865158108",
+  "checks": [
+    {
+      "name": "默认关闭且60秒输入框，跨窗口含折叠组的检测列表不写书签",
+      "result": "passed"
+    },
+    {
+      "name": "读取原生组、同名组独立目录、同URL多条保留",
+      "result": "passed",
+      "detail": {
+        "folder1": "6",
+        "folder2": "9"
+      }
+    },
+    {
+      "name": "关闭时手动同步可新增及完成延迟删除，保持开关关闭",
+      "result": "passed"
+    },
+    {
+      "name": "tabs事件自动新增书签",
+      "result": "passed"
+    },
+    {
+      "name": "修改周期重建alarm，关闭后导航不写书签但名称列表继续刷新",
+      "result": "passed"
+    },
+    {
+      "name": "数值输入保存的30秒周期真实触发扫描",
+      "result": "passed",
+      "detail": {
+        "configuredSeconds": 30,
+        "scheduledTime": 1791865202436.871,
+        "actualSyncTime": 1791865202455
+      }
+    },
+    {
+      "name": "URL及单独title变化自动更新原书签",
+      "result": "passed"
+    },
+    {
+      "name": "group改名同步，颜色和折叠忽略",
+      "result": "passed"
+    },
+    {
+      "name": "tab移出和关闭后自动删除",
+      "result": "passed"
+    },
+    {
+      "name": "最后tab关闭、整组关闭及ungroup均保留快照",
+      "result": "passed"
+    },
+    {
+      "name": "暂停时从当前书签恢复重复URL、顺序、原颜色及原folder关联，不修改bookmarks",
+      "result": "passed"
+    },
+    {
+      "name": "恢复后开启自动同步继续更新原folder及原bookmark ID",
+      "result": "passed"
+    },
+    {
+      "name": "自动同步开关和周期在真实浏览器重启后保持",
+      "result": "passed"
+    },
+    {
+      "name": "浏览器进程重启后恢复持久映射和重复书签ID",
+      "result": "passed",
+      "detail": {
+        "nativeSessionRestored": true,
+        "previousGroupId": 820215940,
+        "restoredGroupId": 948550117
+      }
+    },
+    {
+      "name": "真实重启恢复冲突提示及选择旧folder后同步",
+      "result": "passed"
+    },
+    {
+      "name": "真实worker停止后事件唤醒，session映射继续有效",
+      "result": "passed"
+    },
+    {
+      "name": "重复同步及两次真实扩展reload保留唯一UUID、folder和重复URL的原bookmark ID",
+      "result": "passed"
+    },
+    {
+      "name": "明确关闭后以新Chrome group/tab ID重建两次，复用原folder及重复bookmark ID",
+      "result": "passed"
+    },
+    {
+      "name": "解除后经过扫描，再对原tabs分组和改名，仍更新同一个folder",
+      "result": "passed"
+    },
+    {
+      "name": "暂停时组名和所有URL改变后真实reload，先选择原folder，不默认新建或累积目录",
+      "result": "passed"
+    },
+    {
+      "name": "popup状态与立即同步可用",
+      "result": "passed"
+    },
+    {
+      "name": "云关联默认关闭，开启仅添加专用标记，实际about:blank书签可读，颜色随标记更新",
+      "result": "passed"
+    },
+    {
+      "name": "模拟云传输后的真实书签导入和恢复：保留固定UUID、本机folder ID、橙色与两个相同URL，不打开关联标记",
+      "result": "passed",
+      "detail": {
+        "googleCloudTransportTested": false,
+        "folderId": "45"
+      }
+    },
+    {
+      "name": "云模式自动扫描保留远端书签编辑，本机tab变化继续更新原folder",
+      "result": "passed"
+    },
+    {
+      "name": "真实folder删除、从正常恢复列表移除、确认取消和逐个清除，清除后保留暂停",
+      "result": "passed"
+    },
+    {
+      "name": "清除后自动同步和真实扩展reload不重建已删除folder，暂停身份保持",
+      "result": "passed"
+    },
+    {
+      "name": "只有点击恢复同步并明确选择新folder后才重新保存group",
+      "result": "passed"
+    },
+    {
+      "name": "已关闭快照删除、全部清除确认与取消，不影响其他folder或创建暂停group",
+      "result": "passed"
+    },
+    {
+      "name": "关闭云关联保留标记，停止颜色发布，真实reload保留关闭设置，普通同步不删除标记",
+      "result": "passed"
+    },
+    {
+      "name": "新folder和bookmark ID返回时保持暂停，弹窗取消和确认找回原关联有效",
+      "result": "passed",
+      "detail": {
+        "googleAccountLoginTested": false,
+        "oldFolderId": "45",
+        "returnedFolderId": "54"
+      }
+    }
+  ],
+  "runtimeErrors": [],
+  "extensionSha256": {
+    "background.js": "d3065c2a8948fd5675a2061ff6b23886823550d327db33e9d8ff8b31cc2e676d",
+    "cloud-links.js": "c6bfb2d838089802beb044799d2c5aec7177fc02b82ca07b235c8de41504588a",
+    "manifest.json": "815c27db58f16840091f5ea69bb2fe3734f70e93a302f1d6c273a926c0fbbbc8",
+    "popup.css": "dec7a55064cd94d0f788fc4c79f4aca48782d809eaf5fd434596d6262fdfb896",
+    "popup.html": "4f85d14471c5bf7eed959e40a92eb0bf21ce5a6460be37a9c70810e2db264f3b",
+    "popup.js": "32ad57aaf55757824fedbffe75a632f7c29fc89e8c83506a86291ddb62ab84b9",
+    "sync-controller.js": "fb32eb640e27f077be08e01b4364fed87792fe69d330229b1aa8eb604a50b99e",
+    "sync-engine.js": "73ec6f1f9f2ebd5bbdcd6181d05f7d01d7bdf1a0d5564993092428fc3cf5111a"
+  },
+  "browserVersion": "152.0.7977.8",
+  "defaultOff": {
+    "local": {
+      "tabGroupBookmarkSync": {
+        "cloudIgnoredIds": {},
+        "pausedGroups": {},
+        "records": {},
+        "rootId": null,
+        "rootToken": "9cc2f6d8-492b-40ba-ab00-eef818de4bce",
+        "version": 1
+      }
+    },
+    "session": {
+      "tabGroupBookmarkSession": {
+        "bindings": {},
+        "blocked": {},
+        "epoch": "2a9cf52d-aed9-428e-95d3-91c36aaedc10",
+        "issues": {},
+        "paused": {},
+        "pending": {},
+        "recovery": []
+      }
+    },
+    "groups": [
+      {
+        "collapsed": false,
+        "color": "grey",
+        "id": 899589557,
+        "shared": false,
+        "title": "Research",
+        "windowId": 1972751914
+      },
+      {
+        "collapsed": false,
+        "color": "blue",
+        "id": 1764460480,
+        "shared": false,
+        "title": "Research",
+        "windowId": 1972751914
+      },
+      {
+        "collapsed": true,
+        "color": "grey",
+        "id": 248818106,
+        "shared": false,
+        "title": "Other window",
+        "windowId": 1972751922
+      }
+    ],
+    "bookmarks": [
+      {
+        "children": [
+          {
+            "children": [],
+            "dateAdded": 1791865159472,
+            "folderType": "bookmarks-bar",
+            "id": "1",
+            "index": 0,
+            "parentId": "0",
+            "syncing": false,
+            "title": "ブックマーク バー"
+          },
+          {
+            "children": [],
+            "dateAdded": 1791865159472,
+            "folderType": "other",
+            "id": "2",
+            "index": 1,
+            "parentId": "0",
+            "syncing": false,
+            "title": "その他のブックマーク"
+          }
+        ],
+        "dateAdded": 1791865159472,
+        "id": "0",
+        "syncing": false,
+        "title": ""
+      }
+    ]
+  },
+  "beforeRestart": {
+    "local": {
+      "tabGroupBookmarkSync": {
+        "cloudIgnoredIds": {},
+        "error": null,
+        "lastSync": 1791865219456,
+        "pausedGroups": {},
+        "records": {
+          "56101d30-adbd-4bc8-84a3-f497e9ec1492": {
+            "accountStored": false,
+            "color": "red",
+            "entries": [
+              {
+                "bookmarkId": "28",
+                "tabId": 1972751951,
+                "title": "Test /ambiguous",
+                "url": "http://127.0.0.1:58422/ambiguous"
+              }
+            ],
+            "epoch": "2a9cf52d-aed9-428e-95d3-91c36aaedc10",
+            "folderId": "27",
+            "groupId": 1645377098,
+            "id": "56101d30-adbd-4bc8-84a3-f497e9ec1492",
+            "localColor": "red",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /ambiguous",
+                  "url": "http://127.0.0.1:58422/ambiguous"
+                }
+              ],
+              "title": "Identical"
+            },
+            "status": "active",
+            "title": "Identical",
+            "updatedAt": 1791865219455,
+            "windowId": 1972751914
+          },
+          "5ade6d0f-0b4d-4711-b304-9601b23c6d3a": {
+            "accountStored": false,
+            "color": "purple",
+            "entries": [
+              {
+                "bookmarkId": "18",
+                "tabId": 1972751941,
+                "title": "Test /restored-navigation",
+                "url": "http://127.0.0.1:58422/restored-navigation"
+              },
+              {
+                "bookmarkId": "19",
+                "tabId": 1972751942,
+                "title": "Test /restore-a",
+                "url": "http://127.0.0.1:58422/restore-a"
+              },
+              {
+                "bookmarkId": "20",
+                "tabId": 1972751943,
+                "title": "Test /offline-edit",
+                "url": "http://127.0.0.1:58422/offline-edit"
+              }
+            ],
+            "epoch": "2a9cf52d-aed9-428e-95d3-91c36aaedc10",
+            "folderId": "17",
+            "groupId": 1811331914,
+            "id": "5ade6d0f-0b4d-4711-b304-9601b23c6d3a",
+            "localColor": "purple",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /restored-navigation",
+                  "url": "http://127.0.0.1:58422/restored-navigation"
+                },
+                {
+                  "title": "Test /restore-a",
+                  "url": "http://127.0.0.1:58422/restore-a"
+                },
+                {
+                  "title": "Test /offline-edit",
+                  "url": "http://127.0.0.1:58422/offline-edit"
+                }
+              ],
+              "title": "Restore from bookmarks"
+            },
+            "status": "snapshot",
+            "title": "Restore from bookmarks",
+            "updatedAt": 1791865217012,
+            "windowId": 1972751914
+          },
+          "b0df8d41-f899-4700-93ee-ab15db689e77": {
+            "accountStored": false,
+            "color": "blue",
+            "entries": [
+              {
+                "bookmarkId": "26",
+                "tabId": 1972751950,
+                "title": "Test /ambiguous",
+                "url": "http://127.0.0.1:58422/ambiguous"
+              }
+            ],
+            "epoch": "2a9cf52d-aed9-428e-95d3-91c36aaedc10",
+            "folderId": "25",
+            "groupId": 1522394764,
+            "id": "b0df8d41-f899-4700-93ee-ab15db689e77",
+            "localColor": "blue",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /ambiguous",
+                  "url": "http://127.0.0.1:58422/ambiguous"
+                }
+              ],
+              "title": "Identical"
+            },
+            "status": "active",
+            "title": "Identical",
+            "updatedAt": 1791865219452,
+            "windowId": 1972751914
+          },
+          "b81d5c8d-b04f-4a0b-ae7a-dda568117431": {
+            "accountStored": false,
+            "color": "grey",
+            "entries": [
+              {
+                "bookmarkId": "22",
+                "tabId": 1972751947,
+                "title": "Test /restart-a",
+                "url": "http://127.0.0.1:58422/restart-a"
+              },
+              {
+                "bookmarkId": "23",
+                "tabId": 1972751948,
+                "title": "Test /restart-a",
+                "url": "http://127.0.0.1:58422/restart-a"
+              },
+              {
+                "bookmarkId": "24",
+                "tabId": 1972751949,
+                "title": "Test /restart-b",
+                "url": "http://127.0.0.1:58422/restart-b"
+              }
+            ],
+            "epoch": "2a9cf52d-aed9-428e-95d3-91c36aaedc10",
+            "folderId": "21",
+            "groupId": 820215940,
+            "id": "b81d5c8d-b04f-4a0b-ae7a-dda568117431",
+            "localColor": "grey",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /restart-a",
+                  "url": "http://127.0.0.1:58422/restart-a"
+                },
+                {
+                  "title": "Test /restart-a",
+                  "url": "http://127.0.0.1:58422/restart-a"
+                },
+                {
+                  "title": "Test /restart-b",
+                  "url": "http://127.0.0.1:58422/restart-b"
+                }
+              ],
+              "title": "Restart"
+            },
+            "status": "active",
+            "title": "Restart",
+            "updatedAt": 1791865218336,
+            "windowId": 1972751914
+          },
+          "c14afb82-4d2d-4321-a3c1-1f09043d33de": {
+            "accountStored": false,
+            "color": "red",
+            "entries": [
+              {
+                "bookmarkId": "8",
+                "tabId": 1972751920,
+                "title": "Test /same",
+                "url": "http://127.0.0.1:58422/same"
+              }
+            ],
+            "epoch": "2a9cf52d-aed9-428e-95d3-91c36aaedc10",
+            "folderId": "6",
+            "groupId": 899589557,
+            "id": "c14afb82-4d2d-4321-a3c1-1f09043d33de",
+            "localColor": "red",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /same",
+                  "url": "http://127.0.0.1:58422/same"
+                }
+              ],
+              "title": "Renamed"
+            },
+            "status": "snapshot",
+            "title": "Renamed",
+            "updatedAt": 1791865210138,
+            "windowId": 1972751914
+          },
+          "c7b2ee8b-b0a2-4142-9459-ab534edf541d": {
+            "accountStored": false,
+            "color": "grey",
+            "entries": [
+              {
+                "bookmarkId": "14",
+                "tabId": 1972751932,
+                "title": "Test /bulk-a",
+                "url": "http://127.0.0.1:58422/bulk-a"
+              },
+              {
+                "bookmarkId": "15",
+                "tabId": 1972751933,
+                "title": "Test /bulk-b",
+                "url": "http://127.0.0.1:58422/bulk-b"
+              },
+              {
+                "bookmarkId": "16",
+                "tabId": 1972751934,
+                "title": "Test /bulk-c",
+                "url": "http://127.0.0.1:58422/bulk-c"
+              }
+            ],
+            "epoch": "2a9cf52d-aed9-428e-95d3-91c36aaedc10",
+            "folderId": "13",
+            "groupId": 396606963,
+            "id": "c7b2ee8b-b0a2-4142-9459-ab534edf541d",
+            "localColor": "grey",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /bulk-a",
+                  "url": "http://127.0.0.1:58422/bulk-a"
+                },
+                {
+                  "title": "Test /bulk-b",
+                  "url": "http://127.0.0.1:58422/bulk-b"
+                },
+                {
+                  "title": "Test /bulk-c",
+                  "url": "http://127.0.0.1:58422/bulk-c"
+                }
+              ],
+              "title": "Bulk close"
+            },
+            "status": "snapshot",
+            "title": "Bulk close",
+            "updatedAt": 1791865211976,
+            "windowId": 1972751914
+          },
+          "cefcac7b-050d-4260-81f1-22efe17a9ae9": {
+            "accountStored": false,
+            "color": "blue",
+            "entries": [
+              {
+                "bookmarkId": "10",
+                "tabId": 1972751921,
+                "title": "Test /other",
+                "url": "http://127.0.0.1:58422/other"
+              }
+            ],
+            "epoch": "2a9cf52d-aed9-428e-95d3-91c36aaedc10",
+            "folderId": "9",
+            "groupId": 1764460480,
+            "id": "cefcac7b-050d-4260-81f1-22efe17a9ae9",
+            "localColor": "blue",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /other",
+                  "url": "http://127.0.0.1:58422/other"
+                }
+              ],
+              "title": "Research"
+            },
+            "status": "snapshot",
+            "title": "Research",
+            "updatedAt": 1791865165150,
+            "windowId": 1972751914
+          }
+        },
+        "rootId": "5",
+        "rootToken": "9cc2f6d8-492b-40ba-ab00-eef818de4bce",
+        "version": 1
+      }
+    },
+    "session": {
+      "tabGroupBookmarkSession": {
+        "bindings": {
+          "820215940": "b81d5c8d-b04f-4a0b-ae7a-dda568117431",
+          "1522394764": "b0df8d41-f899-4700-93ee-ab15db689e77",
+          "1645377098": "56101d30-adbd-4bc8-84a3-f497e9ec1492"
+        },
+        "blocked": {},
+        "epoch": "2a9cf52d-aed9-428e-95d3-91c36aaedc10",
+        "issues": {},
+        "paused": {},
+        "pending": {},
+        "recovery": []
+      }
+    },
+    "groups": [
+      {
+        "collapsed": false,
+        "color": "grey",
+        "id": 820215940,
+        "shared": false,
+        "title": "Restart",
+        "windowId": 1972751914
+      },
+      {
+        "collapsed": false,
+        "color": "blue",
+        "id": 1522394764,
+        "shared": false,
+        "title": "Identical",
+        "windowId": 1972751914
+      },
+      {
+        "collapsed": false,
+        "color": "red",
+        "id": 1645377098,
+        "shared": false,
+        "title": "Identical",
+        "windowId": 1972751914
+      }
+    ],
+    "bookmarks": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865165147,
+                        "id": "8",
+                        "index": 0,
+                        "parentId": "6",
+                        "syncing": false,
+                        "title": "Test /same",
+                        "url": "http://127.0.0.1:58422/same"
+                      }
+                    ],
+                    "dateAdded": 1791865165146,
+                    "dateGroupModified": 1791865210137,
+                    "id": "6",
+                    "index": 0,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Renamed"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865165150,
+                        "id": "10",
+                        "index": 0,
+                        "parentId": "9",
+                        "syncing": false,
+                        "title": "Test /other",
+                        "url": "http://127.0.0.1:58422/other"
+                      }
+                    ],
+                    "dateAdded": 1791865165149,
+                    "dateGroupModified": 1791865165150,
+                    "id": "9",
+                    "index": 1,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Research"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865211974,
+                        "id": "14",
+                        "index": 0,
+                        "parentId": "13",
+                        "syncing": false,
+                        "title": "Test /bulk-a",
+                        "url": "http://127.0.0.1:58422/bulk-a"
+                      },
+                      {
+                        "dateAdded": 1791865211974,
+                        "id": "15",
+                        "index": 1,
+                        "parentId": "13",
+                        "syncing": false,
+                        "title": "Test /bulk-b",
+                        "url": "http://127.0.0.1:58422/bulk-b"
+                      },
+                      {
+                        "dateAdded": 1791865211975,
+                        "id": "16",
+                        "index": 2,
+                        "parentId": "13",
+                        "syncing": false,
+                        "title": "Test /bulk-c",
+                        "url": "http://127.0.0.1:58422/bulk-c"
+                      }
+                    ],
+                    "dateAdded": 1791865211973,
+                    "dateGroupModified": 1791865211975,
+                    "id": "13",
+                    "index": 2,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Bulk close"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865213070,
+                        "id": "18",
+                        "index": 0,
+                        "parentId": "17",
+                        "syncing": false,
+                        "title": "Test /restored-navigation",
+                        "url": "http://127.0.0.1:58422/restored-navigation"
+                      },
+                      {
+                        "dateAdded": 1791865213071,
+                        "id": "19",
+                        "index": 1,
+                        "parentId": "17",
+                        "syncing": false,
+                        "title": "Test /restore-a",
+                        "url": "http://127.0.0.1:58422/restore-a"
+                      },
+                      {
+                        "dateAdded": 1791865213071,
+                        "id": "20",
+                        "index": 2,
+                        "parentId": "17",
+                        "syncing": false,
+                        "title": "Test /offline-edit",
+                        "url": "http://127.0.0.1:58422/offline-edit"
+                      }
+                    ],
+                    "dateAdded": 1791865213069,
+                    "dateGroupModified": 1791865213071,
+                    "id": "17",
+                    "index": 3,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Restore from bookmarks"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865218335,
+                        "id": "22",
+                        "index": 0,
+                        "parentId": "21",
+                        "syncing": false,
+                        "title": "Test /restart-a",
+                        "url": "http://127.0.0.1:58422/restart-a"
+                      },
+                      {
+                        "dateAdded": 1791865218336,
+                        "id": "23",
+                        "index": 1,
+                        "parentId": "21",
+                        "syncing": false,
+                        "title": "Test /restart-a",
+                        "url": "http://127.0.0.1:58422/restart-a"
+                      },
+                      {
+                        "dateAdded": 1791865218336,
+                        "id": "24",
+                        "index": 2,
+                        "parentId": "21",
+                        "syncing": false,
+                        "title": "Test /restart-b",
+                        "url": "http://127.0.0.1:58422/restart-b"
+                      }
+                    ],
+                    "dateAdded": 1791865218334,
+                    "dateGroupModified": 1791865218336,
+                    "id": "21",
+                    "index": 4,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Restart"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865219451,
+                        "id": "26",
+                        "index": 0,
+                        "parentId": "25",
+                        "syncing": false,
+                        "title": "Test /ambiguous",
+                        "url": "http://127.0.0.1:58422/ambiguous"
+                      }
+                    ],
+                    "dateAdded": 1791865219450,
+                    "dateGroupModified": 1791865219451,
+                    "id": "25",
+                    "index": 5,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Identical"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865219454,
+                        "id": "28",
+                        "index": 0,
+                        "parentId": "27",
+                        "syncing": false,
+                        "title": "Test /ambiguous",
+                        "url": "http://127.0.0.1:58422/ambiguous"
+                      }
+                    ],
+                    "dateAdded": 1791865219453,
+                    "dateGroupModified": 1791865219454,
+                    "id": "27",
+                    "index": 6,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Identical"
+                  }
+                ],
+                "dateAdded": 1791865165140,
+                "dateGroupModified": 1791865219454,
+                "id": "5",
+                "index": 0,
+                "parentId": "1",
+                "syncing": false,
+                "title": "Tab Group Sync"
+              }
+            ],
+            "dateAdded": 1791865159472,
+            "dateGroupModified": 1791865165142,
+            "folderType": "bookmarks-bar",
+            "id": "1",
+            "index": 0,
+            "parentId": "0",
+            "syncing": false,
+            "title": "ブックマーク バー"
+          },
+          {
+            "children": [],
+            "dateAdded": 1791865159472,
+            "folderType": "other",
+            "id": "2",
+            "index": 1,
+            "parentId": "0",
+            "syncing": false,
+            "title": "その他のブックマーク"
+          }
+        ],
+        "dateAdded": 1791865159472,
+        "id": "0",
+        "syncing": false,
+        "title": ""
+      }
+    ]
+  },
+  "result": "failed",
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    {\n      dateAdded: 1791865245624,\n      id: '55',\n      index: 0,\n      parentId: '54',\n      syncing: false,\n+     title: 'Test /cloud-local-edit',\n-     title: 'Remote title survives process restart',\n      url: 'http://127.0.0.1:58422/cloud-local-edit'\n    },\n    {\n      dateAdded: 1791865245624,\n      id: '56',\n\n    at file:///Users/kion_ct/Documents/Dev/Chrome-tab-group-bookmarks-sync/scripts/browser-test.mjs:557:10",
+  "failureSnapshot": {
+    "local": {
+      "tabGroupBookmarkSync": {
+        "cloudIgnoredIds": {
+          "a69ed798-0fd5-4f2d-9635-d4c185c34a65": true,
+          "c14afb82-4d2d-4321-a3c1-1f09043d33de": true,
+          "c7b2ee8b-b0a2-4142-9459-ab534edf541d": true
+        },
+        "error": null,
+        "lastSync": 1791865251871,
+        "pausedGroups": {},
+        "records": {
+          "56101d30-adbd-4bc8-84a3-f497e9ec1492": {
+            "accountStored": false,
+            "color": "blue",
+            "entries": [
+              {
+                "bookmarkId": "28",
+                "title": "Test /ambiguous",
+                "url": "http://127.0.0.1:58422/ambiguous"
+              }
+            ],
+            "epoch": "0d0073c4-136c-4bd9-ab47-8844448c798a",
+            "folderId": "27",
+            "groupId": 935539823,
+            "id": "56101d30-adbd-4bc8-84a3-f497e9ec1492",
+            "localColor": "blue",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /ambiguous",
+                  "url": "http://127.0.0.1:58422/ambiguous"
+                }
+              ],
+              "title": "Identical"
+            },
+            "status": "active",
+            "title": "Identical",
+            "updatedAt": 1791865222027,
+            "windowId": 1972752047
+          },
+          "5ade6d0f-0b4d-4711-b304-9601b23c6d3a": {
+            "accountStored": false,
+            "color": "purple",
+            "entries": [
+              {
+                "bookmarkId": "18",
+                "title": "Test /restored-navigation",
+                "url": "http://127.0.0.1:58422/restored-navigation"
+              },
+              {
+                "bookmarkId": "19",
+                "title": "Test /restore-a",
+                "url": "http://127.0.0.1:58422/restore-a"
+              },
+              {
+                "bookmarkId": "20",
+                "title": "Test /offline-edit",
+                "url": "http://127.0.0.1:58422/offline-edit"
+              }
+            ],
+            "epoch": "2a9cf52d-aed9-428e-95d3-91c36aaedc10",
+            "folderId": "17",
+            "groupId": 1811331914,
+            "id": "5ade6d0f-0b4d-4711-b304-9601b23c6d3a",
+            "localColor": "purple",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /restored-navigation",
+                  "url": "http://127.0.0.1:58422/restored-navigation"
+                },
+                {
+                  "title": "Test /restore-a",
+                  "url": "http://127.0.0.1:58422/restore-a"
+                },
+                {
+                  "title": "Test /offline-edit",
+                  "url": "http://127.0.0.1:58422/offline-edit"
+                }
+              ],
+              "title": "Restore from bookmarks"
+            },
+            "status": "snapshot",
+            "title": "Restore from bookmarks",
+            "updatedAt": 1791865217012,
+            "windowId": 1972751914
+          },
+          "80000000-0000-4000-8000-000000000001": {
+            "accountStored": false,
+            "color": "orange",
+            "entries": [
+              {
+                "bookmarkId": "55",
+                "tabId": 1972752250,
+                "title": "Test /cloud-local-edit",
+                "url": "http://127.0.0.1:58422/cloud-local-edit"
+              },
+              {
+                "bookmarkId": "56",
+                "tabId": 1972752251,
+                "title": "Test /cloud-duplicate",
+                "url": "http://127.0.0.1:58422/cloud-duplicate"
+              }
+            ],
+            "epoch": "2705e20a-0461-4bf8-86a1-cd1e000ec8de",
+            "folderId": "54",
+            "groupId": 1285052690,
+            "id": "80000000-0000-4000-8000-000000000001",
+            "localColor": "orange",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /cloud-local-edit",
+                  "url": "http://127.0.0.1:58422/cloud-local-edit"
+                },
+                {
+                  "title": "Test /cloud-duplicate",
+                  "url": "http://127.0.0.1:58422/cloud-duplicate"
+                }
+              ],
+              "title": "Imported group"
+            },
+            "status": "active",
+            "title": "Imported group",
+            "updatedAt": 1791865251064,
+            "windowId": 1972752234
+          },
+          "b0df8d41-f899-4700-93ee-ab15db689e77": {
+            "accountStored": false,
+            "color": "red",
+            "entries": [
+              {
+                "bookmarkId": "26",
+                "title": "Test /ambiguous",
+                "url": "http://127.0.0.1:58422/ambiguous"
+              }
+            ],
+            "epoch": "0d0073c4-136c-4bd9-ab47-8844448c798a",
+            "folderId": "25",
+            "groupId": 828394013,
+            "id": "b0df8d41-f899-4700-93ee-ab15db689e77",
+            "localColor": "red",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /ambiguous",
+                  "url": "http://127.0.0.1:58422/ambiguous"
+                }
+              ],
+              "title": "Identical"
+            },
+            "status": "active",
+            "title": "Identical",
+            "updatedAt": 1791865222028,
+            "windowId": 1972752047
+          },
+          "b81d5c8d-b04f-4a0b-ae7a-dda568117431": {
+            "accountStored": false,
+            "color": "grey",
+            "entries": [
+              {
+                "bookmarkId": "22",
+                "tabId": 1972752241,
+                "title": "Test /after-worker-stop",
+                "url": "http://127.0.0.1:58422/after-worker-stop"
+              },
+              {
+                "bookmarkId": "23",
+                "tabId": 1972752242,
+                "title": "Test /restart-a",
+                "url": "http://127.0.0.1:58422/restart-a"
+              },
+              {
+                "bookmarkId": "24",
+                "tabId": 1972752243,
+                "title": "Test /restart-b",
+                "url": "http://127.0.0.1:58422/restart-b"
+              }
+            ],
+            "epoch": "2705e20a-0461-4bf8-86a1-cd1e000ec8de",
+            "folderId": "21",
+            "groupId": 567838643,
+            "id": "b81d5c8d-b04f-4a0b-ae7a-dda568117431",
+            "localColor": "grey",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /after-worker-stop",
+                  "url": "http://127.0.0.1:58422/after-worker-stop"
+                },
+                {
+                  "title": "Test /restart-a",
+                  "url": "http://127.0.0.1:58422/restart-a"
+                },
+                {
+                  "title": "Test /restart-b",
+                  "url": "http://127.0.0.1:58422/restart-b"
+                }
+              ],
+              "title": "Restart"
+            },
+            "status": "active",
+            "title": "Restart",
+            "updatedAt": 1791865251045,
+            "windowId": 1972752234
+          },
+          "cefcac7b-050d-4260-81f1-22efe17a9ae9": {
+            "accountStored": false,
+            "color": "blue",
+            "entries": [
+              {
+                "bookmarkId": "10",
+                "title": "Test /other",
+                "url": "http://127.0.0.1:58422/other"
+              }
+            ],
+            "epoch": "2a9cf52d-aed9-428e-95d3-91c36aaedc10",
+            "folderId": "9",
+            "groupId": 1764460480,
+            "id": "cefcac7b-050d-4260-81f1-22efe17a9ae9",
+            "localColor": "blue",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /other",
+                  "url": "http://127.0.0.1:58422/other"
+                }
+              ],
+              "title": "Research"
+            },
+            "status": "snapshot",
+            "title": "Research",
+            "updatedAt": 1791865165150,
+            "windowId": 1972751914
+          },
+          "fd5aaab9-ab30-405d-92c0-81c0a2963917": {
+            "accountStored": false,
+            "color": "red",
+            "entries": [
+              {
+                "bookmarkId": "50",
+                "tabId": 1972752247,
+                "title": "Test /deleted-stays-paused",
+                "url": "http://127.0.0.1:58422/deleted-stays-paused"
+              },
+              {
+                "bookmarkId": "51",
+                "tabId": 1972752248,
+                "title": "Test /all-new-1",
+                "url": "http://127.0.0.1:58422/all-new-1"
+              },
+              {
+                "bookmarkId": "52",
+                "tabId": 1972752249,
+                "title": "Test /all-new-2",
+                "url": "http://127.0.0.1:58422/all-new-2"
+              }
+            ],
+            "epoch": "2705e20a-0461-4bf8-86a1-cd1e000ec8de",
+            "folderId": "49",
+            "groupId": 1686365196,
+            "id": "fd5aaab9-ab30-405d-92c0-81c0a2963917",
+            "localColor": "red",
+            "localSnapshot": {
+              "entries": [
+                {
+                  "title": "Test /deleted-stays-paused",
+                  "url": "http://127.0.0.1:58422/deleted-stays-paused"
+                },
+                {
+                  "title": "Test /all-new-1",
+                  "url": "http://127.0.0.1:58422/all-new-1"
+                },
+                {
+                  "title": "Test /all-new-2",
+                  "url": "http://127.0.0.1:58422/all-new-2"
+                }
+              ],
+              "title": "All content changed while paused"
+            },
+            "status": "active",
+            "title": "All content changed while paused",
+            "updatedAt": 1791865251050,
+            "windowId": 1972752234
+          }
+        },
+        "rootId": "5",
+        "rootToken": "9cc2f6d8-492b-40ba-ab00-eef818de4bce",
+        "version": 1
+      }
+    },
+    "session": {
+      "tabGroupBookmarkSession": {
+        "bindings": {
+          "567838643": "b81d5c8d-b04f-4a0b-ae7a-dda568117431",
+          "1285052690": "80000000-0000-4000-8000-000000000001",
+          "1686365196": "fd5aaab9-ab30-405d-92c0-81c0a2963917"
+        },
+        "blocked": {},
+        "epoch": "2705e20a-0461-4bf8-86a1-cd1e000ec8de",
+        "issues": {
+          "749571664": {
+            "candidateIds": [
+              "56101d30-adbd-4bc8-84a3-f497e9ec1492",
+              "b0df8d41-f899-4700-93ee-ab15db689e77"
+            ],
+            "groupId": 749571664,
+            "possibleIds": [
+              "56101d30-adbd-4bc8-84a3-f497e9ec1492",
+              "b0df8d41-f899-4700-93ee-ab15db689e77"
+            ],
+            "tabCount": 1,
+            "title": "Identical"
+          },
+          "1118016539": {
+            "candidateIds": [
+              "56101d30-adbd-4bc8-84a3-f497e9ec1492",
+              "b0df8d41-f899-4700-93ee-ab15db689e77"
+            ],
+            "groupId": 1118016539,
+            "possibleIds": [
+              "56101d30-adbd-4bc8-84a3-f497e9ec1492",
+              "b0df8d41-f899-4700-93ee-ab15db689e77"
+            ],
+            "tabCount": 1,
+            "title": "Identical"
+          }
+        },
+        "paused": {},
+        "pending": {},
+        "recovery": [
+          "56101d30-adbd-4bc8-84a3-f497e9ec1492",
+          "5ade6d0f-0b4d-4711-b304-9601b23c6d3a",
+          "b0df8d41-f899-4700-93ee-ab15db689e77",
+          "cefcac7b-050d-4260-81f1-22efe17a9ae9"
+        ]
+      }
+    },
+    "groups": [
+      {
+        "collapsed": false,
+        "color": "grey",
+        "id": 567838643,
+        "shared": false,
+        "title": "Restart",
+        "windowId": 1972752234
+      },
+      {
+        "collapsed": false,
+        "color": "blue",
+        "id": 749571664,
+        "shared": false,
+        "title": "Identical",
+        "windowId": 1972752234
+      },
+      {
+        "collapsed": false,
+        "color": "red",
+        "id": 1118016539,
+        "shared": false,
+        "title": "Identical",
+        "windowId": 1972752234
+      },
+      {
+        "collapsed": false,
+        "color": "red",
+        "id": 1686365196,
+        "shared": false,
+        "title": "All content changed while paused",
+        "windowId": 1972752234
+      },
+      {
+        "collapsed": false,
+        "color": "orange",
+        "id": 1285052690,
+        "shared": false,
+        "title": "Imported group",
+        "windowId": 1972752234
+      }
+    ],
+    "bookmarks": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865165150,
+                        "id": "10",
+                        "index": 0,
+                        "parentId": "9",
+                        "syncing": false,
+                        "title": "Test /other",
+                        "url": "http://127.0.0.1:58422/other"
+                      },
+                      {
+                        "dateAdded": 1791865235093,
+                        "id": "44",
+                        "index": 1,
+                        "parentId": "9",
+                        "syncing": false,
+                        "title": "标签组同步关联信息（请保留）",
+                        "url": "about:blank#tab-group-bookmarks-sync=%7b%22version%22%3a1%2c%22id%22%3a%22cefcac7b-050d-4260-81f1-22efe17a9ae9%22%2c%22color%22%3a%22blue%22%7d"
+                      }
+                    ],
+                    "dateAdded": 1791865165149,
+                    "dateGroupModified": 1791865235093,
+                    "id": "9",
+                    "index": 0,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Research"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865213070,
+                        "id": "18",
+                        "index": 0,
+                        "parentId": "17",
+                        "syncing": false,
+                        "title": "Test /restored-navigation",
+                        "url": "http://127.0.0.1:58422/restored-navigation"
+                      },
+                      {
+                        "dateAdded": 1791865213071,
+                        "id": "19",
+                        "index": 1,
+                        "parentId": "17",
+                        "syncing": false,
+                        "title": "Test /restore-a",
+                        "url": "http://127.0.0.1:58422/restore-a"
+                      },
+                      {
+                        "dateAdded": 1791865213071,
+                        "id": "20",
+                        "index": 2,
+                        "parentId": "17",
+                        "syncing": false,
+                        "title": "Test /offline-edit",
+                        "url": "http://127.0.0.1:58422/offline-edit"
+                      },
+                      {
+                        "dateAdded": 1791865235091,
+                        "id": "38",
+                        "index": 3,
+                        "parentId": "17",
+                        "syncing": false,
+                        "title": "标签组同步关联信息（请保留）",
+                        "url": "about:blank#tab-group-bookmarks-sync=%7b%22version%22%3a1%2c%22id%22%3a%225ade6d0f-0b4d-4711-b304-9601b23c6d3a%22%2c%22color%22%3a%22purple%22%7d"
+                      }
+                    ],
+                    "dateAdded": 1791865213069,
+                    "dateGroupModified": 1791865235091,
+                    "id": "17",
+                    "index": 1,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Restore from bookmarks"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865218335,
+                        "id": "22",
+                        "index": 0,
+                        "parentId": "21",
+                        "syncing": false,
+                        "title": "Test /after-worker-stop",
+                        "url": "http://127.0.0.1:58422/after-worker-stop"
+                      },
+                      {
+                        "dateAdded": 1791865218336,
+                        "id": "23",
+                        "index": 1,
+                        "parentId": "21",
+                        "syncing": false,
+                        "title": "Test /restart-a",
+                        "url": "http://127.0.0.1:58422/restart-a"
+                      },
+                      {
+                        "dateAdded": 1791865218336,
+                        "id": "24",
+                        "index": 2,
+                        "parentId": "21",
+                        "syncing": false,
+                        "title": "Test /restart-b",
+                        "url": "http://127.0.0.1:58422/restart-b"
+                      },
+                      {
+                        "dateAdded": 1791865235092,
+                        "id": "41",
+                        "index": 3,
+                        "parentId": "21",
+                        "syncing": false,
+                        "title": "标签组同步关联信息（请保留）",
+                        "url": "about:blank#tab-group-bookmarks-sync=%7b%22version%22%3a1%2c%22id%22%3a%22b81d5c8d-b04f-4a0b-ae7a-dda568117431%22%2c%22color%22%3a%22grey%22%7d"
+                      }
+                    ],
+                    "dateAdded": 1791865218334,
+                    "dateGroupModified": 1791865235092,
+                    "id": "21",
+                    "index": 2,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Restart"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865219451,
+                        "id": "26",
+                        "index": 0,
+                        "parentId": "25",
+                        "syncing": false,
+                        "title": "Test /ambiguous",
+                        "url": "http://127.0.0.1:58422/ambiguous"
+                      },
+                      {
+                        "dateAdded": 1791865235092,
+                        "id": "40",
+                        "index": 1,
+                        "parentId": "25",
+                        "syncing": false,
+                        "title": "标签组同步关联信息（请保留）",
+                        "url": "about:blank#tab-group-bookmarks-sync=%7b%22version%22%3a1%2c%22id%22%3a%22b0df8d41-f899-4700-93ee-ab15db689e77%22%2c%22color%22%3a%22red%22%7d"
+                      }
+                    ],
+                    "dateAdded": 1791865219450,
+                    "dateGroupModified": 1791865235092,
+                    "id": "25",
+                    "index": 3,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Identical"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865219454,
+                        "id": "28",
+                        "index": 0,
+                        "parentId": "27",
+                        "syncing": false,
+                        "title": "Test /ambiguous",
+                        "url": "http://127.0.0.1:58422/ambiguous"
+                      },
+                      {
+                        "dateAdded": 1791865235089,
+                        "id": "37",
+                        "index": 1,
+                        "parentId": "27",
+                        "syncing": false,
+                        "title": "标签组同步关联信息（请保留）",
+                        "url": "about:blank#tab-group-bookmarks-sync=%7b%22version%22%3a1%2c%22id%22%3a%2256101d30-adbd-4bc8-84a3-f497e9ec1492%22%2c%22color%22%3a%22blue%22%7d"
+                      }
+                    ],
+                    "dateAdded": 1791865219453,
+                    "dateGroupModified": 1791865235089,
+                    "id": "27",
+                    "index": 4,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Identical"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865243949,
+                        "id": "50",
+                        "index": 0,
+                        "parentId": "49",
+                        "syncing": false,
+                        "title": "Test /deleted-stays-paused",
+                        "url": "http://127.0.0.1:58422/deleted-stays-paused"
+                      },
+                      {
+                        "dateAdded": 1791865243950,
+                        "id": "51",
+                        "index": 1,
+                        "parentId": "49",
+                        "syncing": false,
+                        "title": "Test /all-new-1",
+                        "url": "http://127.0.0.1:58422/all-new-1"
+                      },
+                      {
+                        "dateAdded": 1791865243950,
+                        "id": "52",
+                        "index": 2,
+                        "parentId": "49",
+                        "syncing": false,
+                        "title": "Test /all-new-2",
+                        "url": "http://127.0.0.1:58422/all-new-2"
+                      },
+                      {
+                        "dateAdded": 1791865243952,
+                        "id": "53",
+                        "index": 3,
+                        "parentId": "49",
+                        "syncing": false,
+                        "title": "标签组同步关联信息（请保留）",
+                        "url": "about:blank#tab-group-bookmarks-sync=%7b%22version%22%3a1%2c%22id%22%3a%22fd5aaab9-ab30-405d-92c0-81c0a2963917%22%2c%22color%22%3a%22cyan%22%7d"
+                      }
+                    ],
+                    "dateAdded": 1791865243948,
+                    "dateGroupModified": 1791865243952,
+                    "id": "49",
+                    "index": 5,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "All content changed while paused"
+                  },
+                  {
+                    "children": [
+                      {
+                        "dateAdded": 1791865245624,
+                        "id": "55",
+                        "index": 0,
+                        "parentId": "54",
+                        "syncing": false,
+                        "title": "Test /cloud-local-edit",
+                        "url": "http://127.0.0.1:58422/cloud-local-edit"
+                      },
+                      {
+                        "dateAdded": 1791865245624,
+                        "id": "56",
+                        "index": 1,
+                        "parentId": "54",
+                        "syncing": false,
+                        "title": "Test /cloud-duplicate",
+                        "url": "http://127.0.0.1:58422/cloud-duplicate"
+                      },
+                      {
+                        "dateAdded": 1791865245624,
+                        "id": "57",
+                        "index": 2,
+                        "parentId": "54",
+                        "syncing": false,
+                        "title": "标签组同步关联信息（请保留）",
+                        "url": "about:blank#tab-group-bookmarks-sync=%7b%22version%22%3a1%2c%22id%22%3a%2280000000-0000-4000-8000-000000000001%22%2c%22color%22%3a%22pink%22%7d"
+                      }
+                    ],
+                    "dateAdded": 1791865245624,
+                    "dateGroupModified": 1791865245624,
+                    "id": "54",
+                    "index": 6,
+                    "parentId": "5",
+                    "syncing": false,
+                    "title": "Imported group"
+                  }
+                ],
+                "dateAdded": 1791865165140,
+                "dateGroupModified": 1791865245624,
+                "id": "5",
+                "index": 0,
+                "parentId": "1",
+                "syncing": false,
+                "title": "Tab Group Sync"
+              }
+            ],
+            "dateAdded": 1791865159472,
+            "dateGroupModified": 1791865165142,
+            "folderType": "bookmarks-bar",
+            "id": "1",
+            "index": 0,
+            "parentId": "0",
+            "syncing": false,
+            "title": "ブックマーク バー"
+          },
+          {
+            "children": [],
+            "dateAdded": 1791865159472,
+            "folderType": "other",
+            "id": "2",
+            "index": 1,
+            "parentId": "0",
+            "syncing": false,
+            "title": "その他のブックマーク"
+          }
+        ],
+        "dateAdded": 1791865248347,
+        "id": "0",
+        "syncing": false,
+        "title": ""
+      }
+    ]
+  },
+  "failureUi": "TAB GROUP BOOKMARKS\n\n标签组书签同步\n自动同步已开启\n当前标签组\n已保存\n7\n需要处理\n2\n设置\n同步设置\n\n设置保存在本机，修改后立即生效。\n\n自动同步\n标签变化后更新关联目录\n\n标签变化自动同步，每30秒补充扫描。\n\n补充扫描周期\n默认60秒，最低30秒\n秒\n云同步关联\n同步目录身份与标签组颜色\n\n默认关闭。开启后，每个目录添加一条专用关联信息书签，通过Chrome书签同步传递。两台设备均需开启此开关和Chrome书签同步，请保留标记。\n\n已识别7个云关联目录。7个仍是本地书签：请开启Chrome书签同步，并将这些目录移到账号书签。不同设备同时修改同一个组可能互相覆盖。\n\n设置已保存。\n\n恢复与删除说明\n立即同步\n打开书签目录\n\n最近同步：2026/10/13 12:20:51",
+  "finishedAt": "2026-10-13T04:20:52.024Z"
+}

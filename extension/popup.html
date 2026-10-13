@@ -2,49 +2,38 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>标签组书签同步</title><link rel="stylesheet" href="popup.css"></head>
 <body>
-  <h1>标签组书签同步</h1>
-  <section class="settings" aria-label="同步设置">
-    <label class="toggle"><input id="auto-sync" type="checkbox" disabled>自动同步</label>
-    <label class="interval" for="scan-seconds">扫描周期（秒）<input id="scan-seconds" type="number" min="30" step="1" value="60" required disabled></label>
-    <p id="auto-hint" class="hint">默认关闭。关闭时可点击「立即同步」。</p>
-    <label class="toggle"><input id="cloud-sync" type="checkbox" disabled>云同步关联</label>
-    <p class="hint">默认关闭。开启后，每个folder添加一条关联信息书签，身份和颜色随Chrome书签同步。两台设备均需开启此开关和Chrome书签同步。请保留标记。</p>
-    <p id="cloud-hint" class="hint" role="status"></p>
-    <ul id="cloud-conflicts" hidden></ul>
-    <p id="settings-message" role="status"></p>
-  </section>
-  <section aria-labelledby="group-count">
-    <h2 id="group-count">正在检测tab group…</h2>
-    <p class="hint">检测范围：所有普通Chrome窗口，含折叠组。不含无痕窗口和已关闭组。</p>
-    <p id="detection-error" role="alert" hidden></p>
-    <ul id="group-list"></ul>
-  </section>
-  <p id="summary" role="status">正在读取状态…</p>
-  <p id="last-sync"></p>
-  <p id="error" role="alert" hidden></p>
-  <div class="buttons"><button id="sync">立即同步</button><button id="bookmarks">打开书签目录</button></div>
-  <section aria-labelledby="restore-heading" class="restore-section">
-    <h2 id="restore-heading">从书签恢复tab group</h2>
-    <label for="restore-folder">选择已保存的书签folder</label>
-    <select id="restore-folder"><option value="">尚无可恢复的书签folder</option></select>
-    <p id="restore-hint" class="hint">恢复全部直接书签，继续关联原folder。子folder不展开。</p>
-    <button id="restore" disabled>恢复为tab group</button>
-    <p id="restore-message" role="status"></p>
-  </section>
-  <section id="issues" hidden><h2>恢复关联</h2><p>无法唯一识别这些组。请选择原folder；只有独立的新group才创建新folder。选择旧folder后，其直接书签将以当前group为准。</p><div id="issue-list"></div></section>
-  <section class="record-section" aria-labelledby="deleted-count">
-    <h2 id="deleted-count">已删除（0）</h2>
-    <p class="hint">这些书签folder已不存在。确认后可清除扩展记录；对应group继续暂停同步。</p>
-    <div id="deleted-list"></div>
-    <button id="clear-deleted" disabled>全部清除</button>
-    <div id="delete-confirmation" class="confirmation" hidden>
-      <p id="delete-confirmation-text"></p>
-      <div class="buttons"><button id="confirm-clear">确认清除</button><button id="cancel-clear">取消</button></div>
-    </div>
-    <p id="delete-message" role="status"></p>
-  </section>
-  <section id="paused-section" class="record-section" hidden><h2>暂停同步的tab groups</h2><p class="hint">清除旧folder记录后，同步仍暂停。恢复同步时请选择仍存在的folder，或明确创建新folder。</p><div id="paused-list"></div></section>
-  <p class="hint">每组持续更新同一个folder。整组关闭或ungroup保留原folder，不另存历史版本。删除folder会暂停同步。颜色仅用于恢复，折叠忽略。</p>
+  <header class="app-header"><div><p class="eyebrow">TAB GROUP BOOKMARKS</p><h1>标签组书签同步</h1></div><span id="sync-state" class="status-pill">读取中</span></header>
+  <nav class="view-tabs" role="tablist" aria-label="管理页面"><button id="tab-current" role="tab" data-view="current" aria-selected="true" aria-controls="panel-current">当前标签组</button><button id="tab-saved" role="tab" data-view="saved" aria-selected="false" aria-controls="panel-saved" tabindex="-1">已保存<span id="saved-badge" class="tab-count" hidden></span></button><button id="tab-attention" role="tab" data-view="attention" aria-selected="false" aria-controls="panel-attention" tabindex="-1">需要处理<span id="attention-badge" class="tab-count" hidden></span></button><button id="tab-settings" role="tab" data-view="settings" aria-selected="false" aria-controls="panel-settings" tabindex="-1">设置</button></nav>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <p id="error" class="error-banner" role="alert" hidden></p>
+  <main id="view-scroll">
+    <section id="panel-current" class="view-panel" data-panel="current" role="tabpanel" aria-labelledby="tab-current">
+      <div class="section-heading"><div><h2 id="group-count">正在检测标签组…</h2><p id="summary" class="hint" role="status">正在读取关联状态…</p></div></div>
+      <p id="detection-error" class="error-banner" role="alert" hidden></p><ul id="group-list" class="card-list"></ul>
+      <details class="scope-note"><summary>检测范围与保存行为</summary><p>检测所有普通Chrome窗口，包含折叠的标签组。无痕窗口和已关闭组不在此列表中。</p><p>每组更新同一个书签目录。关闭、解除或删除Chrome标签组后，保留原目录的最后成功快照；需要时到「已保存」恢复。</p></details>
+    </section>
+    <section id="panel-saved" class="view-panel" data-panel="saved" role="tabpanel" aria-labelledby="tab-saved" hidden>
+      <div class="section-heading"><div><h2 id="restore-heading">已保存的标签组</h2><p class="hint">原书签目录持续更新，已关闭组可从这里恢复。</p></div></div>
+      <label class="search-field" for="folder-search"><span>查找书签目录</span><input id="folder-search" type="search" placeholder="搜索名称或网址" autocomplete="off"></label>
+      <div class="restore-picker"><label for="restore-folder">选择目录恢复</label><div class="picker-row"><select id="restore-folder"><option value="">请选择书签目录</option></select><button id="restore" class="secondary" disabled>恢复</button></div><p id="restore-hint" class="hint">恢复全部直接书签及原颜色，继续关联原目录。子目录不展开。</p></div>
+      <p id="restore-message" class="feedback" role="status"></p><div id="saved-list" class="card-list"></div><p id="saved-empty" class="empty-state" hidden></p>
+    </section>
+    <section id="panel-attention" class="view-panel" data-panel="attention" role="tabpanel" aria-labelledby="tab-attention" hidden>
+      <div class="section-heading"><div><h2>需要处理</h2><p class="hint">下面的组会保留现状，确认下一步后才继续同步。</p></div></div><p id="attention-empty" class="empty-state" hidden>暂无需要处理的项目。</p>
+      <section id="issues" class="attention-section" hidden><h3>选择原书签目录</h3><p class="hint">无法唯一识别对应目录。选择后，当前标签组会更新该目录的直接书签。</p><div id="issue-list"></div></section>
+      <section id="paused-section" class="attention-section" hidden><h3>同步已暂停</h3><p class="hint">旧目录记录已清除。明确选择打开的标签组和书签目录，才能恢复同步。</p><div id="paused-list"></div></section>
+      <section id="deleted-section" class="attention-section"><div class="section-heading"><h3 id="deleted-count">已删除的书签目录（0）</h3><button id="clear-deleted" class="text-button" disabled>全部清除</button></div><p id="deleted-hint" class="hint">书签目录已不存在。清除记录后，关联标签组继续暂停同步。</p><div id="deleted-list"></div><div id="delete-confirmation" class="confirmation" hidden><p id="delete-confirmation-text"></p><div class="buttons"><button id="confirm-clear" class="danger">确认清除记录</button><button id="cancel-clear" class="secondary">取消</button></div></div><p id="delete-message" class="feedback" role="status"></p></section>
+      <section id="cloud-conflict-section" class="attention-section" hidden><h3>云关联冲突</h3><p class="hint">多个目录含有相同或无效标记，请先打开相关目录检查。</p><ul id="cloud-conflicts" class="card-list"></ul></section>
+    </section>
+    <section id="panel-settings" class="view-panel" data-panel="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <div class="section-heading"><div><h2>同步设置</h2><p class="hint">设置保存在本机，修改后立即生效。</p></div></div>
+      <section class="setting-card"><label class="toggle" for="auto-sync"><span><strong>自动同步</strong><small>标签变化后更新关联目录</small></span><input id="auto-sync" type="checkbox" role="switch" disabled></label><p id="auto-hint" class="hint">默认关闭。关闭时可点击「立即同步」。</p><label class="interval" for="scan-seconds"><span>补充扫描周期<small>默认60秒，最低30秒</small></span><span class="number-field"><input id="scan-seconds" type="number" min="30" step="1" value="60" required disabled><span>秒</span></span></label></section>
+      <section class="setting-card"><label class="toggle" for="cloud-sync"><span><strong>云同步关联</strong><small>同步目录身份与标签组颜色</small></span><input id="cloud-sync" type="checkbox" role="switch" disabled></label><p class="hint">默认关闭。开启后，每个目录添加一条专用关联信息书签，通过Chrome书签同步传递。两台设备均需开启此开关和Chrome书签同步，请保留标记。</p><p id="cloud-hint" class="hint" role="status"></p></section>
+      <p id="settings-message" class="feedback" role="status"></p><details class="scope-note"><summary>恢复与删除说明</summary><p>恢复组时保留原颜色和原书签目录关联；同URL的多个tab会分别保留。颜色仅用于恢复，折叠状态忽略。</p><p>在Chrome删除书签目录会暂停同步。清除扩展里的已删除记录后也不会自动创建新目录，需在「需要处理」中明确恢复同步。</p></details>
+    </section>
+  </main>
+  <footer class="app-footer"><div class="buttons"><button id="sync" class="primary">立即同步</button><button id="bookmarks" class="secondary">打开书签目录</button></div><p id="last-sync">尚未完成首次同步。</p></footer>
+  <dialog id="action-dialog" aria-labelledby="action-dialog-title"><h2 id="action-dialog-title"></h2><p id="action-dialog-text"></p><p id="action-dialog-detail" class="hint"></p><div class="buttons"><button id="confirm-action" class="primary">确认</button><button id="cancel-action" class="secondary">取消</button></div></dialog>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

@@ -102,6 +102,12 @@ export class SyncController {
   beginResume(pauseId, groupId) {
     return this.serial(async () => { await this.engine.beginResume(pauseId, groupId); const status = await this.status(); await this.updateBadge(status); return status; });
   }
+  createIndependent(groupId) {
+    return this.serial(async () => { await this.engine.createIndependent(groupId); return this.run(false); });
+  }
+  recoverFolder(recordId, folderId) {
+    return this.serial(async () => { await this.engine.recoverFolder(recordId, folderId); const status = await this.status(); await this.updateBadge(status); return status; });
+  }
   saveSettings(patch) {
     return this.serial(async () => {
       await this.loadSettings();

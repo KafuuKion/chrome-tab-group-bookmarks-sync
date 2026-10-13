@@ -1,0 +1,75 @@
+{
+  "auditDate": "2026-10-13",
+  "timezone": "Asia/Singapore",
+  "reviewedCommit": "dfed51a5819f4b5c286f5fcf981973649ef8df69",
+  "method": "Read-only source review, current official Chrome documentation, and isolated existing mock fixture reproduction. No real Chrome account was changed and no actual Google cloud transport was tested.",
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/docs/extensions/reference/api/tabGroups",
+      "claims": ["Native group IDs are unique within a browser session, not a documented cross-restart or cross-device identity.", "Moving a group between windows emits removed/created group events rather than an onMoved group event."],
+      "verified": true
+    },
+    {
+      "url": "https://developer.chrome.com/docs/extensions/reference/api/bookmarks",
+      "claims": [
+        "Bookmark node IDs are unique within the current profile and remain valid across a normal browser restart.",
+        "Chrome 134+ can expose zero, one, or multiple permanent nodes of each folderType; the browser may add or remove such folders.",
+        "syncing identifies browser account storage; it may change for an existing node following user action.",
+        "Recursive folder deletion produces one onRemoved notification for the folder rather than one per descendant."
+      ],
+      "verified": true
+    },
+    {
+      "url": "https://support.google.com/chrome/answer/165139?co=GENIE.Platform%3DDesktop&hl=en",
+      "claims": [
+        "Chrome account information can be accessed on devices signed into the same account.",
+        "Signing out preserves account information in the Google Account while removing it from the device.",
+        "Data created while signed out can be local-only and can later be saved into account storage."
+      ],
+      "verified": true
+    },
+    {
+      "url": "https://support.google.com/chrome/answer/9159867?co=GENIE.Platform%3DDesktop&hl=en",
+      "claims": [
+        "Signing out of a Google web service can require identity verification before Chrome can continue saving new account data.",
+        "The current help page describes signing out and removing the account from Chrome; it does not document a universally present clear-local-data checkbox."
+      ],
+      "verified": true
+    }
+  ],
+  "reproductions": [
+    {
+      "name": "same-cloud-identity-new-local-node-id",
+      "steps": ["Create one native group and sync it", "Enable cloud markers", "Remove its folder from the fixture bookmark tree", "Read extension status", "Create a new folder with the original UUID marker but a different local node ID", "Read status again"],
+      "observed": {
+        "uuid": "uuid-3",
+        "oldFolderId": "12",
+        "newFolderId": "15",
+        "reappearedFolders": [],
+        "reappearedDeleted": [{"id":"uuid-3","folderId":"12","title":"Research","tabCount":1,"deletedAt":10000,"paused":true}],
+        "cloudConflicts": [],
+        "detectedGroups": [{"groupId":1,"title":"Research","tabCount":1,"windowNumber":1,"paused":true}]
+      },
+      "scope": "This verifies the extension response to a changed local ID. Whether a specific Chrome account transition changes IDs was not directly measured."
+    },
+    {
+      "name": "restart-first-cloud-association-overwrites-remote-title",
+      "steps": ["Sync a group with URL https://same.test and title Local title", "Enable cloud markers", "Change the bookmark title to Remote updated title", "Clear storage.session and construct a new engine", "Restore the group with a new group ID and new tab ID but unchanged local URL/title", "Run reconcile({repairBookmarks:false})"],
+      "observed": {
+        "before": "Remote updated title",
+        "after": "Local title",
+        "mutations": [{"name":"update","args":["13",{"title":"Local title","url":"https://same.test"}]}],
+        "issues": []
+      }
+    },
+    {
+      "name": "unchanged-local-group-republishes-remote-color",
+      "steps": ["Sync a blue group and enable cloud markers", "Change only the marker color to orange", "Leave the local group unchanged", "Run reconcile({repairBookmarks:false})"],
+      "observed": {
+        "before": {"id":"uuid-3","color":"orange"},
+        "after": {"id":"uuid-3","color":"blue"},
+        "mutations": [{"name":"update","bookmarkId":"14","changedFields":["title","url"]}]
+      }
+    }
+  ]
+}

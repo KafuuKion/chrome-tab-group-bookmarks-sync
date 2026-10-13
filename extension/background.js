@@ -21,7 +21,7 @@ chrome.tabs.onReplaced.addListener(schedule);
 chrome.tabGroups.onCreated.addListener(schedule);
 chrome.tabGroups.onUpdated.addListener((group) => { void engine.captureGroup(group).catch((error) => console.error('保存组颜色失败:', error)); schedule(); });
 chrome.tabGroups.onMoved.addListener(schedule);
-chrome.tabGroups.onRemoved.addListener((group) => { void engine.captureGroup(group).catch((error) => console.error('保存组颜色失败:', error)); engine.noteGroupRemoved(group.id); schedule(); });
+chrome.tabGroups.onRemoved.addListener((group) => { void engine.captureGroup(group, { removed: true }).catch((error) => console.error('保存组颜色失败:', error)); engine.noteGroupRemoved(group.id); schedule(); });
 
 // Our own writes also emit these events; do not invalidate the browser revision.
 chrome.bookmarks.onRemoved.addListener(() => controller.scheduleFolderCheck());
@@ -39,7 +39,7 @@ chrome.runtime.onStartup.addListener(schedule);
 chrome.runtime.onInstalled.addListener(schedule);
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return;
-  const task = message?.type === 'status' ? controller.getStatus() : message?.type === 'sync' ? controller.sync() : message?.type === 'resolve' ? controller.resolve(message.groupId, message.recordId) : message?.type === 'settings' ? controller.saveSettings(message.settings) : message?.type === 'restore' ? controller.restore(message.recordId) : message?.type === 'clearDeleted' ? controller.clearDeleted(message.recordIds) : message?.type === 'beginResume' ? controller.beginResume(message.pauseId, message.groupId) : null;
+  const task = message?.type === 'status' ? controller.getStatus() : message?.type === 'sync' ? controller.sync() : message?.type === 'resolve' ? controller.resolve(message.groupId, message.recordId) : message?.type === 'settings' ? controller.saveSettings(message.settings) : message?.type === 'restore' ? controller.restore(message.recordId) : message?.type === 'clearDeleted' ? controller.clearDeleted(message.recordIds) : message?.type === 'beginResume' ? controller.beginResume(message.pauseId, message.groupId) : message?.type === 'recoverFolder' ? controller.recoverFolder(message.recordId, message.folderId) : message?.type === 'createIndependent' ? controller.createIndependent(message.groupId) : null;
   if (!task) return;
   task.then((status) => reply({ ok: true, status })).catch((error) => reply({ ok: false, error: String(error?.message || error) }));
   return true;

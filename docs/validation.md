@@ -1,8 +1,34 @@
 # 验证记录
 
+## v1.3.0：2026-10-13
+
+运行环境：macOS、Node24.19.0、Chrome for Testing152.0.7977.8。使用独立profile和127.0.0.1测试页面，不主动操作日常Chrome账号或书签。
+
+`npm run verify`通过119/119项模拟测试及静态检查；`npm run test:browser`通过35组真实Chrome检查。`node scripts/verify-source.mjs`确认所有扩展文件SHA256与静态和实际浏览器记录一致。弹窗未捕获异常列表为空。结果在data/static-tests.json、data/browser-test.json及data/source-verification.json。
+
+本轮覆盖正常进程重启与实际原生会话恢复、自动关闭状态的只读关联及拒绝重复恢复、worker停止后事件唤醒、反复扩展重载、原group关闭后新ID重开、解除后重新分组、云标记新本机ID返回的确认与取消、真实书签管理器Delete与Meta+z恢复原根和子目录ID、即时SIGKILL及从保留快照手动恢复、持久事务与实际半写入书签经冷启动后先修复再恢复。最后的半写入前提由测试注入，后续修复和group创建使用真实Chrome API。
+
+四页签、搜索保持、恢复确认和取消、关联确认、已删除记录清除确认和取消、固定底部、460×580尺寸、无横向溢出、浅色与深色界面均已检查。截图为data/popup-current.png、popup-saved.png、popup-attention.png、popup-settings.png及popup-current-dark.png，已查看实际截图。
+
+真实Chrome发现了模拟环境遗漏的字段顺序差异，现已按内容逐字段比较，冷启动保持远端标题和颜色。失败运行全部保留在data/browser-runs/，包括恢复页URL尚未提交、重设计后旧选择器命中隐藏卡片、首次远端编辑前基线未稳定、字段顺序误判、API删除无法通过原生Undo撤回，以及不应假设SIGKILL后Chrome必定恢复会话或保留尚未落盘值。最终通过结果不使用这些失败记录替代。
+
+## 强制退出与登录边界
+
+最终SIGKILL运行中，原UUID、folder/bookmark ID和普通URL保留，Chrome未自动重开groups，从弹窗显式恢复成功。最新标题和颜色没有保留：退出前API内容与磁盘内容不同，退出后内容逐项等于退出前磁盘值。原始内存、磁盘节点及重启结果在data/browser-test.json的crashPersistence。Chrome崩溃瞬间尚未保存的变化无法保证，扩展没有强制书签落盘的API。
+
+真实Google退出、重新登录和两设备云端传输未执行。账号永久目录消失由模拟测试覆盖；新ID目录返回通过实际书签创建模拟到达，再在真实Chrome中确认接收与恢复。不能把这称为真实Google登录验收。
+
+100组各3tabs无变化扫描的模拟计数从201次本地状态写入变为1次，bookmarks.getChildren从400次变为100次，无书签写入。前后原始数据在data/audit-2026-10-13，脚本scripts/scan-cost.mjs。模拟计时不代表真实Chrome耗时。
+
+电脑休眠和大规模真实Chrome没有单独测试。native group缺少稳定跨重启身份，完全相同内容或线索不足时仍须用户确认；两个设备同时修改仍可能互相覆盖。详细行为和限制见docs/user-behavior-audit-2026-10-13.md。
+
+## v1.2.0历史记录
+
+以下保留原记录。原静态、浏览器和源码核对JSON已归档到data/audit-2026-10-13/previous-release-static.json、previous-release-browser.json及previous-release-source-verification.json。原文data下的通用路径是当时路径，现在指向v1.3.0结果。
+
 日期：2026-10-08。运行环境：macOS、Node24.19.0、Chrome for Testing152.0.7977.8。真实浏览器测试使用隔离profile，页面由127.0.0.1的本地HTTP服务器提供。
 
-## 静态与模拟测试
+### 静态与模拟测试
 
 `npm run verify`通过。原始stdout、退出码和扩展文件SHA256在`data/static-tests.json`。
 
@@ -13,7 +39,7 @@
 - 新增自动同步默认关闭、旧alarm清理、关闭状态不写书签、手动同步完成删除等待、开关及周期保存、无效数值拒绝、检测错误不当成零组、从当前bookmarks恢复颜色/重复URL/原关联、旧颜色缺失默认灰色、恢复失败只关闭本次创建的tabs。
 - v1.1.1验证重复同步/重新加载保留唯一record和folder；同一会话多次关闭恢复；跨会话恢复明确关闭group；解除后独立扫描再分组且URL/名称变化；旧版不可恢复快照兼容；重新加载时全部URL和名称变化先选择旧folder；恢复已有组后为无关新组创建独立folder；两个相同旧快照不会自动产生第三份。
 
-## 真实浏览器
+### 真实浏览器
 
 `scripts/browser-test.mjs`在隔离的Chrome for Testing中运行扩展，不使用API mock。测试通过书签API读取实际结果，并检查popup状态和按钮。启动浏览器及127.0.0.1服务器需在允许这些操作的执行环境中运行。
 
@@ -37,7 +63,7 @@ Chrome自动恢复原生group并改变group ID后，仍关联到原folder，book
 
 浏览器原始结果、前后groups/storage/bookmark tree、运行时间、版本、profile路径及源码SHA256在`data/browser-test.json`。扩展各文件SHA256与`data/static-tests.json`及交付代码逐一一致。执行`node scripts/verify-source.mjs`可复核，结果在`data/source-verification.json`。每次新的运行还保存到`data/browser-runs/`。`data/popup.png`、`data/popup-recovery.png`、`data/popup-settings-off.png`和`data/popup-restore.png`分别记录正常状态、恢复冲突、默认关闭与跨窗口检测、从书签恢复的界面。`data/popup-single-folder.png`记录重新加载后全部线索变化时要求选择原folder的界面。测试profile保留在`data/browser-profile/`，不纳入Git。
 
-## v1.2已删除列表与云关联
+### v1.2已删除列表与云关联
 
 新增22项模拟测试：folder删除、父目录删除、移动不误判、临时读取失败不当成删除、写入中途folder消失、逐个和全部清除、已恢复folder拒绝清除、清除后不保留folder/bookmark ID、worker及浏览器重启后暂停、身份不唯一时选择group、明确恢复已有folder或新folder、全部线索变化后保守暂停、原生group ID复用不覆盖暂停身份；另验证云关联开关、标记发布和颜色、不同profile本机ID导入、重复URL恢复、同名不同UUID、重复或无效标记冲突暂停、迟到的云副本不复活已清除身份、普通自动扫描不覆盖远端编辑、手动同步和实际本机变化继续更新、默认关闭及设置持久化，设置写入失败不会使实际云开关偏离已保存状态。
 
@@ -47,7 +73,7 @@ Chrome自动恢复原生group并改变group ID后，仍关联到原folder，book
 
 界面截图data/popup-cloud.png和data/popup-deleted-confirmation.png分别记录云开关及本地书签提示、已删除记录的可取消确认界面。已查看实际截图，布局、文本和控件可读。Google云端传输未验证：测试profile未登录Google账号，没有改动用户日常Chrome的同步设置或书签。
 
-## 验证范围
+### 验证范围
 
 用户已确认v1.0在日常Chrome可用。v1.2.0的自动化使用隔离的macOS Chrome for Testing152，尚未替用户重新加载日常Chrome中的扩展。
 

@@ -1,0 +1,128 @@
+{
+  "measuredAt": "2026-10-13T04:27:50.226Z",
+  "nodeVersion": "v24.19.0",
+  "platform": "darwin",
+  "command": "node scripts/scan-cost.mjs",
+  "engineSha256": "a43a73cb99c6f1bd716ee59f9cfbbf7d520ea1ab252bcbd3ae66f0a5a0462158",
+  "scriptSha256": "9fe1be7980f415f34be472e6779d6d7cede612ffa610fcbd75dc4ca6cc2bc6bb",
+  "options": {
+    "repairBookmarks": true,
+    "cloudEnabled": false
+  },
+  "method": "Populate fake Chrome groups and bookmarks once, then instrument only three unchanged reconciliation passes. Counts include all API calls in each pass; setup is excluded.",
+  "limitation": "Node fixture API promises have no Chrome IPC, disk or cloud latency. Elapsed time measures this simulation, not user browser performance. API counts provide the reproducible scan cost.",
+  "measurements": [
+    {
+      "groups": 20,
+      "tabsPerGroup": 5,
+      "totalTabs": 100,
+      "samples": [
+        {
+          "run": 1,
+          "elapsedMs": 0.5879580000000004,
+          "storageLocalSet": 1,
+          "storageSessionSet": 2,
+          "bookmarksGet": 41,
+          "bookmarksGetChildren": 20,
+          "bookmarksCreate": 0,
+          "bookmarksUpdate": 0,
+          "bookmarksMove": 0,
+          "bookmarksRemove": 0,
+          "bookmarkMutations": 0,
+          "activeCount": 20,
+          "pending": 0,
+          "error": null
+        },
+        {
+          "run": 2,
+          "elapsedMs": 0.5364170000000001,
+          "storageLocalSet": 1,
+          "storageSessionSet": 2,
+          "bookmarksGet": 41,
+          "bookmarksGetChildren": 20,
+          "bookmarksCreate": 0,
+          "bookmarksUpdate": 0,
+          "bookmarksMove": 0,
+          "bookmarksRemove": 0,
+          "bookmarkMutations": 0,
+          "activeCount": 20,
+          "pending": 0,
+          "error": null
+        },
+        {
+          "run": 3,
+          "elapsedMs": 0.5234169999999985,
+          "storageLocalSet": 1,
+          "storageSessionSet": 2,
+          "bookmarksGet": 41,
+          "bookmarksGetChildren": 20,
+          "bookmarksCreate": 0,
+          "bookmarksUpdate": 0,
+          "bookmarksMove": 0,
+          "bookmarksRemove": 0,
+          "bookmarkMutations": 0,
+          "activeCount": 20,
+          "pending": 0,
+          "error": null
+        }
+      ],
+      "meanElapsedMs": 0.5492639999999996
+    },
+    {
+      "groups": 100,
+      "tabsPerGroup": 3,
+      "totalTabs": 300,
+      "samples": [
+        {
+          "run": 1,
+          "elapsedMs": 2.172208000000012,
+          "storageLocalSet": 1,
+          "storageSessionSet": 2,
+          "bookmarksGet": 201,
+          "bookmarksGetChildren": 100,
+          "bookmarksCreate": 0,
+          "bookmarksUpdate": 0,
+          "bookmarksMove": 0,
+          "bookmarksRemove": 0,
+          "bookmarkMutations": 0,
+          "activeCount": 100,
+          "pending": 0,
+          "error": null
+        },
+        {
+          "run": 2,
+          "elapsedMs": 2.1089999999999947,
+          "storageLocalSet": 1,
+          "storageSessionSet": 2,
+          "bookmarksGet": 201,
+          "bookmarksGetChildren": 100,
+          "bookmarksCreate": 0,
+          "bookmarksUpdate": 0,
+          "bookmarksMove": 0,
+          "bookmarksRemove": 0,
+          "bookmarkMutations": 0,
+          "activeCount": 100,
+          "pending": 0,
+          "error": null
+        },
+        {
+          "run": 3,
+          "elapsedMs": 2.0764159999999947,
+          "storageLocalSet": 1,
+          "storageSessionSet": 2,
+          "bookmarksGet": 201,
+          "bookmarksGetChildren": 100,
+          "bookmarksCreate": 0,
+          "bookmarksUpdate": 0,
+          "bookmarksMove": 0,
+          "bookmarksRemove": 0,
+          "bookmarkMutations": 0,
+          "activeCount": 100,
+          "pending": 0,
+          "error": null
+        }
+      ],
+      "meanElapsedMs": 2.1192080000000004
+    }
+  ]
+}

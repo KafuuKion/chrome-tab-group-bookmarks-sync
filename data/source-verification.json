@@ -1,21 +1,21 @@
 {
-  "checkedAt": "2026-10-08T05:37:19.981Z",
-  "staticTimestamp": "2026-10-08T05:34:37.745Z",
-  "browserStartedAt": "2026-10-08T05:34:40.841Z",
-  "browserFinishedAt": "2026-10-08T05:36:07.543Z",
-  "mockTests": 69,
-  "mockPass": 69,
-  "realBrowserChecks": 29,
+  "checkedAt": "2026-10-13T05:03:31.159Z",
+  "staticTimestamp": "2026-10-13T04:33:05.919Z",
+  "browserStartedAt": "2026-10-13T04:49:36.750Z",
+  "browserFinishedAt": "2026-10-13T04:54:08.501Z",
+  "mockTests": 119,
+  "mockPass": 119,
+  "realBrowserChecks": 35,
   "runtimeErrors": [],
   "result": "passed",
   "extensionSha256": {
-    "background.js": "5bb1e6c69fee8ddd4f9379dd654a96e6e748dae96e2a5272c8da745cada181ef",
+    "background.js": "d3065c2a8948fd5675a2061ff6b23886823550d327db33e9d8ff8b31cc2e676d",
     "cloud-links.js": "c6bfb2d838089802beb044799d2c5aec7177fc02b82ca07b235c8de41504588a",
-    "manifest.json": "a1576fe50af7db636e12e8e1516f5928509b5e9b4a2cba01e91c9c13c2dcdf6f",
-    "popup.css": "5170c04631b1c0ae8dc78425344b22cc21948fd4e7dd45e58bf6467903b665ac",
-    "popup.html": "f267234b826c1ef6f1bc6cc8b01f857ee955701b4ec20f07de32e7af1f3b9f42",
-    "popup.js": "c866b027a461cb921af1509a85bda0b7e919a5e20a6c92ad273b29f7e130b59f",
-    "sync-controller.js": "16bed0643c76fdcb6c6d17f84f5f30f7425a2bad98f5ac5509d20e5ecf89c25a",
-    "sync-engine.js": "df3da2804c2c198f9e92721016d0b0a7b607dc1b48cec92363c3f270348a6035"
+    "manifest.json": "815c27db58f16840091f5ea69bb2fe3734f70e93a302f1d6c273a926c0fbbbc8",
+    "popup.css": "7ac3a458099ca0f6024aa3a8f9aec8885bf2f249389aa7ba6f8c623489c8a31a",
+    "popup.html": "4f85d14471c5bf7eed959e40a92eb0bf21ce5a6460be37a9c70810e2db264f3b",
+    "popup.js": "32ad57aaf55757824fedbffe75a632f7c29fc89e8c83506a86291ddb62ab84b9",
+    "sync-controller.js": "fb32eb640e27f077be08e01b4364fed87792fe69d330229b1aa8eb604a50b99e",
+    "sync-engine.js": "a43a73cb99c6f1bd716ee59f9cfbbf7d520ea1ab252bcbd3ae66f0a5a0462158"
   }
 }
