@@ -1,0 +1,23 @@
+docs/delivery-2026-10-23.md
+  s_a1e4bcf9b8766b::t_44be76db4bdf2a 1-11
+docs/progress-2026-10-23.md
+  s_a1e4bcf9b8766b::t_44be76db4bdf2a 9
+STATUS.md
+  s_a1e4bcf9b8766b::t_44be76db4bdf2a 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.51-trip",
+  "base_commit_sha": "fcbab5edf6e4646d27a286a6cc264dfa303a5b17",
+  "prompts": {},
+  "sessions": {
+    "s_a1e4bcf9b8766b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1195f-64be-75d1-93de-97b4ede2b16e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}
