@@ -1,5 +1,23 @@
 # 验证记录
 
+## v1.4.0：2026-10-23
+
+`npm run verify`通过169/169项模拟测试及静态检查，`npm run test:browser`最终通过38组真实Chrome检查。运行环境仍为macOS、Node24.19.0、Chrome for Testing152.0.7977.8。`node scripts/verify-source.mjs`确认所有扩展文件SHA256与两份验证记录一致，runtimeErrors为空。真实运行UTC时间为2026-10-22T16:18:09.510Z至16:19:36.895Z，对应本地2026-10-23。
+
+新增模拟覆盖本地跨日、时区、日期后缀严格解析、未命名组、原生名称本身含相同日期文字、失败与关闭时日期回滚、日期改名期间关闭、云端内容不一致时不刷新日期，以及旧本机快照部分匹配、映射丢失、空旧根、云树迟到、失踪关闭快照与其他正常组共存、显式新建意图中断续建。与v1.3.0相比新增50项测试，保留旧功能断言。
+
+真实Chrome保留原35组检查，新增实际目录日期与原生名称分离、新导入目录与未确认打开组之间的恢复保护，以及仅清除扩展映射后明确选择原目录。最后一项先关闭自动同步和云关联，在同一真实profile仅清除STATE_KEY/SESSION_KEY并重新加载，保留bookmarks和native groups；确认前立即同步不改写书签、不新增目录，弹窗选择原目录后根目录、UUID、folder与bookmark IDs保持。原始操作范围和结果在data/browser-test.json的mappingReset，明确标注realGoogleLoginTested=false。
+
+正常进程重启实际恢复了原生group，关闭后新group/tab ID重建、worker唤醒、扩展reload、云标记返回、误删列表、真实书签管理器Delete与Meta+z、事务半写入修复继续通过。本轮SIGKILL后Chrome实际重开了原生group，UUID、folder/bookmark ID和URL保留，但尚未落盘的标题与颜色回退到退出前磁盘值；crashPersistence保留API、磁盘和退出后逐项对比。扩展无法强制Chrome书签落盘。
+
+已实际查看data/popup-settings-off.png中的版本1.4.0、data/popup-restore.png、popup-current.png及popup-saved.png中的日期目录显示；全部四页签460×580布局、底部操作、无横向溢出及深色检查通过。界面仍全部在弹窗内。
+
+两次调试失败保留在data/browser-runs/：首次旧脚本没有先确认重载后的两个同内容打开组，恢复按钮按新保护保持禁用；第二次脚本在第一个目录确认后，仍试图操作已通过唯一匹配恢复并消失的第二个选择控件。最终脚本明确断言禁用，再通过弹窗确认实际原关联，并核对自动恢复候选的原UUID；没有放宽产品保护。
+
+最新证据为data/static-tests.json、data/browser-test.json、data/source-verification.json及同次browser-runs记录。v1.3.0的119/35原始JSON和截图已归档data/audit-2026-10-22/previous-v1.3.0，下面历史段落中的通用data路径指当时的记录。
+
+当前用户加载版本不确定，本轮复现不能断言为其现场根因。真实Google退出、重新登录、两设备云传输、休眠及超大实际groups仍未执行。元数据、标记和旧树全部不可见时无法证明旧关联存在；无标记且元数据丢失时，原名称恰好采用日期后缀格式存在歧义。行为和限制见README及sync-date-design-2026-10-22.md。
+
 ## v1.3.0：2026-10-13
 
 运行环境：macOS、Node24.19.0、Chrome for Testing152.0.7977.8。使用独立profile和127.0.0.1测试页面，不主动操作日常Chrome账号或书签。

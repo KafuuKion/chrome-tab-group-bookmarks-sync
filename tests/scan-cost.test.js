@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture } from './fake-chrome.js';
 import { markerUrl, MARKER_TITLE } from '../extension/cloud-links.js';
+import { formatFolderTitle, localDate } from '../extension/folder-titles.js';
 
 async function populated(groupCount = 1, tabsPerGroup = 3) {
   const f = fixture();
@@ -44,7 +45,7 @@ for (const change of ['title', 'url', 'order', 'replace-id', 'add', 'remove', 'f
   let checkpoints = 0; const set = f.api.storage.local.set; f.api.storage.local.set = async (value) => { checkpoints += 1; return set(value); };
   await f.engine.reconcile({ repairBookmarks: true });
   assert.ok(checkpoints > 1, 'changed bookmarks must pass through a persisted write transaction');
-  assert.equal(f.nodes.get(record.folderId).title, record.title);
+  assert.equal(f.nodes.get(record.folderId).title, formatFolderTitle(record.title, localDate(f.engine.now())));
   assert.deepEqual(f.children(record.folderId).filter((node) => node.url).map(({ url, title }) => ({ url, title })), record.entries.map(({ url, title }) => ({ url, title })));
   assert.deepEqual(f.record().entries.map((entry) => entry.bookmarkId), f.children(record.folderId).filter((node) => node.url).map((node) => node.id));
 });

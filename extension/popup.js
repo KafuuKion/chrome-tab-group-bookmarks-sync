@@ -27,6 +27,8 @@ async function request(message) {
 }
 function showError(error) { localError = String(error?.message || error); $('error').hidden = false; $('error').textContent = localError; }
 function showNotice(message) { $('notice').textContent = message; $('notice').hidden = !message; }
+function folderName(folder) { return folder.folderTitle || folder.title; }
+$('extension-version').textContent = `版本${chrome.runtime.getManifest().version}`;
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -123,7 +125,7 @@ $('confirm-action').addEventListener('click', async () => {
 function restoreHint() {
   const folder = currentStatus?.folders.find((item) => item.id === $('restore-folder').value);
   $('restore').disabled = restoring || !folder || folder.active || folder.uncertain || currentStatus?.detectedGroups === null;
-  $('restore-hint').textContent = !folder ? '恢复全部直接书签及原颜色，继续关联原目录。子目录不展开。' : folder.active ? '该目录对应的标签组仍打开，请在「当前标签组」查看。' : folder.waitingForBrowser ? 'Chrome仍在恢复页面，请等待标签组读取完成后再操作。' : folder.uncertain ? '该目录可能仍对应打开的标签组，请先到「需要处理」确认关联，避免重复打开。' : `恢复目录中的全部直接书签，使用${colorLabels[folder.color] || '灰色'}，继续关联原目录。子目录不展开。`;
+  $('restore-hint').textContent = !folder ? '恢复全部直接书签及原颜色，继续关联原目录。子目录不展开。' : folder.active ? '该目录对应的标签组仍打开，请在「当前标签组」查看。' : folder.waitingForBrowser ? 'Chrome仍在恢复页面，请等待标签组读取完成后再操作。' : folder.uncertain ? '该目录可能仍对应打开的标签组，请先到「需要处理」确认关联，避免重复打开。' : folder.requiresConfirmation ? '原目录尚未确认。点击「恢复」并确认后，将创建标签组并继续关联此目录。' : `恢复目录中的全部直接书签，使用${colorLabels[folder.color] || '灰色'}，继续关联原目录。子目录不展开。`;
 }
 function prepareRestore(recordId) {
   const folder = currentStatus?.folders.find((item) => item.id === recordId);
@@ -133,7 +135,7 @@ function prepareRestore(recordId) {
   askAction({
     title: `恢复「${folder.title}」`,
     text: `${folder.pendingRecovery ? '上次书签写入未完成，将先恢复到写入前的完整内容，再创建标签组。' : '将打开该书签目录当前的全部直接书签。'}创建${colorLabels[folder.color] || '灰色'}标签组，现有保存记录包含${folder.tabCount}条书签。`,
-    detail: '恢复后继续关联原目录。子目录不展开，专用关联信息书签不会打开。',
+    detail: `恢复后继续关联「${folderName(folder)}」。子目录不展开，专用关联信息书签不会打开。`,
     confirmLabel: '确认恢复标签组',
     action: async () => {
       restoring = true;
@@ -184,7 +186,7 @@ function renderGroups(status) {
     const item = element('li', 'group-card'); item.dataset.groupId = group.groupId;
     item.append(nameRow(group.title, group.color || folder?.color, state, stateLabels[state] || '等待确认'));
     item.append(element('span', 'group-detail', `${group.tabCount}个tab · 窗口${group.windowNumber}`));
-    if (folder) { const association = element('div', 'folder-association'); association.append(element('span', '', '书签目录：'), element('span', '', folder.title)); item.append(association); }
+    if (folder) { const association = element('div', 'folder-association'); association.append(element('span', '', '书签目录：'), element('span', '', folderName(folder))); item.append(association); }
     else if (state === 'paused') item.append(element('p', 'record-detail', '对应书签目录暂不可用或关联已暂停，自动同步不会创建新目录。'));
     else if (state === 'needs-choice') item.append(element('p', 'record-detail', '存在多个可能的原目录，请明确选择后再同步。'));
     else if (state === 'loading') item.append(element('p', 'record-detail', 'Chrome正在恢复页面，读取完成后会重新检查原目录关联。'));
@@ -199,7 +201,7 @@ function renderGroups(status) {
 }
 function renderSaved(status) {
   const query = $('folder-search').value.trim().toLocaleLowerCase();
-  const folders = status.folders.filter((folder) => folder.folderId && (!query || `${folder.title}\n${folder.sampleUrl}`.toLocaleLowerCase().includes(query))).sort((a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title));
+  const folders = status.folders.filter((folder) => folder.folderId && (!query || `${folderName(folder)}\n${folder.title}\n${folder.sampleUrl}`.toLocaleLowerCase().includes(query))).sort((a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title));
   const signature = JSON.stringify([query, restoring, status.detectedGroups === null, folders.map(({ updatedAt, ...folder }) => folder)]);
   if (signature === savedSignature) return;
   savedSignature = signature;
@@ -208,8 +210,8 @@ function renderSaved(status) {
   $('saved-empty').textContent = query ? '没有符合搜索的书签目录。' : '尚无保存记录。创建标签组后，点击「立即同步」保存。';
   for (const folder of folders) {
     const row = element('article', 'saved-card'); row.dataset.recordId = folder.id;
-    row.append(nameRow(folder.title, folder.color, folder.active ? 'linked' : folder.uncertain ? 'needs-choice' : 'snapshot', folder.active ? '已打开' : folder.waitingForBrowser ? '等待Chrome恢复' : folder.uncertain ? '待确认关联' : '已保存'));
-    row.append(element('span', 'record-detail', `${folder.tabCount}条书签 · ${colorLabels[folder.color] || '颜色未记录'}${folder.pendingRecovery ? ' · 上次写入未完成，恢复时先修复' : ''}`));
+    row.append(nameRow(folderName(folder), folder.color, folder.active ? 'linked' : folder.requiresConfirmation || folder.uncertain ? 'needs-choice' : 'snapshot', folder.active ? '已打开' : folder.requiresConfirmation ? '待确认原目录' : folder.waitingForBrowser ? '等待Chrome恢复' : folder.uncertain ? '待确认关联' : '已保存'));
+    row.append(element('span', 'record-detail', `${folder.tabCount}条书签 · ${colorLabels[folder.color] || '颜色未记录'} · ${folder.lastSyncedDate ? `最后同步：${folder.lastSyncedDate}` : '日期未记录'}${folder.pendingRecovery ? ' · 上次写入未完成，恢复时先修复' : ''}`));
     if (folder.sampleUrl) { const sample = element('span', 'sample-url', folder.sampleUrl); sample.title = folder.sampleUrl; row.append(sample); }
     const actions = element('div', 'card-actions');
     actions.append(makeButton('打开书签', 'open-folder', () => openFolder(folder.folderId)));
@@ -225,7 +227,7 @@ function askClear(ids) {
   if (!folders.length) return;
   showView('attention');
   const accountUnavailable = folders.some((folder) => folder.missingReason === 'account-unavailable');
-  $('delete-confirmation-text').textContent = `确认清除${folders.length}条${accountUnavailable ? '暂不可用的' : '已删除的'}目录记录：${folders.map((folder) => `「${folder.title}」`).join('、')}？${accountUnavailable ? '其中账号书签暂不可用，清除将丢弃原关联缓存，建议等待账号书签返回后找回。' : ''}只清除扩展记录，不修改其他书签或关闭tabs。对应标签组继续暂停同步。`;
+  $('delete-confirmation-text').textContent = `确认清除${folders.length}条${accountUnavailable ? '暂不可用的' : '已删除的'}目录记录：${folders.map((folder) => `「${folderName(folder)}」`).join('、')}？${accountUnavailable ? '其中账号书签暂不可用，清除将丢弃原关联缓存，建议等待账号书签返回后找回。' : ''}只清除扩展记录，不修改其他书签或关闭tabs。对应标签组继续暂停同步。`;
   $('delete-confirmation').hidden = false;
   $('delete-message').textContent = '';
   $('delete-confirmation').scrollIntoView({ block: 'nearest' });
@@ -249,13 +251,13 @@ function renderDeleted(status) {
   $('deleted-list').replaceChildren();
   for (const folder of folders) {
     const row = element('div', 'record'); row.dataset.recordId = folder.id;
-    row.append(element('strong', '', folder.title));
+    row.append(element('strong', '', folderName(folder)));
     row.append(element('p', 'record-detail', `${folder.tabCount}条保存记录，${new Date(folder.deletedAt).toLocaleString()}检测到${folder.missingReason === 'account-unavailable' ? '账号书签暂不可用' : '目录删除'}${folder.paused ? '。对应标签组的同步已暂停。' : '。'}`));
     if (folder.recoveryFolders?.length) {
       row.append(element('p', 'record-detail', '检测到原目录的关联标记，可以确认重新连接。不会创建额外目录。'));
       const select = element('select'); select.setAttribute('aria-label', `${folder.title}可找回的原书签目录`);
       select.add(new Option('请选择已返回的原目录', ''));
-      for (const candidate of folder.recoveryFolders) select.add(new Option(`${candidate.title}（${candidate.tabCount}条，${colorLabels[candidate.color] || '颜色未记录'}，${candidate.syncing === true ? '账号书签' : candidate.syncing === false ? '本地书签' : '存储状态未知'}）`, candidate.folderId));
+      for (const candidate of folder.recoveryFolders) select.add(new Option(`${folderName(candidate)}（${candidate.tabCount}条，${colorLabels[candidate.color] || '颜色未记录'}，${candidate.syncing === true ? '账号书签' : candidate.syncing === false ? '本地书签' : '存储状态未知'}）`, candidate.folderId));
       const previous = selections.get(folder.id);
       if ([...select.options].some((option) => option.value === previous)) select.value = previous;
       else if (folder.recoveryFolders.length === 1) select.value = folder.recoveryFolders[0].folderId;
@@ -272,7 +274,7 @@ function prepareRecoverFolder(record, folderId) {
   if (!candidate) return;
   askAction({
     title: `找回「${record.title}」的原目录`,
-    text: `将已返回的「${candidate.title}」重新连接到这条原标签组记录，保留原关联身份。`,
+    text: `将已返回的「${folderName(candidate)}」重新连接到这条原标签组记录，保留原关联身份。`,
     detail: '确认恢复关联后，已打开标签组按当前自动同步设置继续更新该目录。本次恢复不创建新目录。',
     confirmLabel: '确认重新连接',
     action: async () => { render(await request({ type: 'recoverFolder', recordId: record.id, folderId })); showNotice(`「${record.title}」已重新连接到原书签目录。`); }
@@ -308,8 +310,8 @@ function prepareResolve(issue, recordId) {
   const folder = currentStatus.folders.find((item) => item.id === recordId);
   if (recordId && !folder) { showError(new Error('所选目录状态已变化，请重新选择。')); return; }
   askAction({
-    title: folder ? `关联到「${folder.title}」` : `为「${issue.title}」创建目录`,
-    text: folder ? `「${issue.title}」的当前${issue.tabCount}个tab将更新「${folder.title}」的直接书签。目录已有直接书签会按当前标签组内容调整。` : `确认「${issue.title}」是独立的新标签组，为它创建一个新书签目录并保存当前tabs。`,
+    title: folder ? `关联到「${folderName(folder)}」` : `为「${issue.title}」创建目录`,
+    text: folder ? `「${issue.title}」的当前${issue.tabCount}个tab将更新「${folderName(folder)}」的直接书签。目录已有直接书签会按当前标签组内容调整。` : `确认「${issue.title}」是独立的新标签组，为它创建一个新书签目录并保存当前tabs。`,
     detail: '确认后立即同步一次，之后是否持续更新由「自动同步」设置决定。目录中的子目录会保留。',
     confirmLabel: folder ? '确认关联并同步' : '确认创建并同步',
     action: async () => { render(await request({ type: 'resolve', groupId: issue.groupId, recordId })); showNotice(`「${issue.title}」已完成关联并同步。`); }
@@ -328,8 +330,8 @@ function renderIssues(status) {
     const select = element('select'); select.setAttribute('aria-label', `${issue.title}对应的书签目录`);
     const placeholder = new Option('请选择原目录，或明确创建新目录', '__choose__'); placeholder.disabled = true; select.add(placeholder);
     for (const folder of status.folders.filter((item) => !item.active)) {
-      const match = issue.candidateIds.includes(folder.id) ? '内容匹配，' : '';
-      select.add(new Option(`${folder.title}（${match}${folder.tabCount}条，${colorLabels[folder.color] || '颜色未记录'}）${folder.sampleUrl ? ` ${folder.sampleUrl}` : ''}`, folder.id));
+      const match = `${folder.requiresConfirmation ? '待确认原目录，' : ''}${issue.candidateIds.includes(folder.id) ? '内容匹配，' : ''}`;
+      select.add(new Option(`${folderName(folder)}（${match}${folder.tabCount}条，${colorLabels[folder.color] || '颜色未记录'}）${folder.sampleUrl ? ` ${folder.sampleUrl}` : ''}`, folder.id));
     }
     select.add(new Option('独立的新标签组，创建新目录', ''));
     const previous = selections.get(String(issue.groupId));
@@ -386,7 +388,7 @@ function render(value, { settings = false } = {}) {
     folderSignature = signature;
     $('restore-folder').replaceChildren();
     $('restore-folder').add(new Option('请选择书签目录', ''));
-    for (const folder of status.folders.filter((folder) => folder.folderId)) $('restore-folder').add(new Option(`${folder.title}（${folder.tabCount}条，${folder.active ? '已打开' : folder.uncertain ? '待确认关联' : colorLabels[folder.color] || '颜色未记录'}）${folder.sampleUrl ? ` ${folder.sampleUrl}` : ''}`, folder.id));
+    for (const folder of status.folders.filter((folder) => folder.folderId)) $('restore-folder').add(new Option(`${folderName(folder)}（${folder.tabCount}条，${folder.active ? '已打开' : folder.requiresConfirmation ? '待确认原目录' : folder.uncertain ? '待确认关联' : colorLabels[folder.color] || '颜色未记录'}）${folder.sampleUrl ? ` ${folder.sampleUrl}` : ''}`, folder.id));
     if ([...$('restore-folder').options].some((option) => option.value === selected)) $('restore-folder').value = selected;
   }
   restoreHint();

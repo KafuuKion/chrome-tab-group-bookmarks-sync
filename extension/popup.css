@@ -31,6 +31,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .view-panel { min-width: 0; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
 .section-heading .hint { margin-top: 4px; }
+.version-label { flex-shrink: 0; white-space: nowrap; color: var(--muted); font-size: 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; }
 .hint, .group-detail, .record-detail, #last-sync { color: var(--muted); font-size: 12px; }
 .card-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .group-card, .saved-card, .record, .issue, .cloud-conflict-card { border: 1px solid var(--line); border-radius: 9px; background: var(--surface); padding: 13px; overflow-wrap: anywhere; }

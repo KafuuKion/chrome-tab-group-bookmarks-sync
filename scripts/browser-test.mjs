@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isMarker, markerUrl, parseMarker, MARKER_TITLE } from '../extension/cloud-links.js';
+import { formatFolderTitle, localDate } from '../extension/folder-titles.js';
 
 const require = createRequire(import.meta.url);
 const modulePath = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -70,9 +71,15 @@ async function makeGroup(paths, title = 'Research') {
     return { groupId, tabIds: tabs.map((tab) => tab.id) };
   }, { urls: paths.map((path) => `${base}${path}`), title });
 }
-async function reloadExtension() {
+async function reloadExtension({ clearMapping = false } = {}) {
   const url = popup.url();
-  await popup.evaluate(() => chrome.runtime.reload()).catch((error) => {
+  await popup.evaluate(async (clearMapping) => {
+    if (clearMapping) {
+      await chrome.storage.local.remove('tabGroupBookmarkSync');
+      await chrome.storage.session.remove('tabGroupBookmarkSession');
+    }
+    chrome.runtime.reload();
+  }, clearMapping).catch((error) => {
     if (!/Execution context was destroyed|Target page|Extension context invalidated/.test(String(error))) throw error;
   });
   // Chrome closes extension views on reload; opening a new view wakes its lazy worker.
@@ -114,6 +121,7 @@ try {
   assert.equal(await popup.evaluate(() => chrome.alarms.get('tab-group-bookmark-reconcile')), undefined);
   evidence.defaultOff = await snapshot();
   await show('settings');
+  assert.equal(await popup.locator('#extension-version').textContent(), `版本${await popup.evaluate(() => chrome.runtime.getManifest().version)}`);
   await popup.locator('body').screenshot({ path: resolve(data, 'popup-settings-off.png') });
   await show('current');
   pass('默认关闭且60秒输入框，跨窗口含折叠组的检测列表不写书签');
@@ -127,6 +135,14 @@ try {
   assert.notEqual(folder1, folder2);
   assert.equal((await entries(folder1)).length, 2);
   pass('读取原生组、同名组独立目录、同URL多条保留', { folder1, folder2 });
+  const datedRecord = await record(first.groupId);
+  const datedNode = await popup.evaluate(async (id) => (await chrome.bookmarks.get(id))[0], folder1);
+  const datedNative = await popup.evaluate((id) => chrome.tabGroups.get(id), first.groupId);
+  assert.equal(datedRecord.lastSyncedDate, localDate(datedRecord.updatedAt));
+  assert.equal(datedNode.title, formatFolderTitle('Research', datedRecord.lastSyncedDate));
+  assert.equal(datedNative.title, 'Research');
+  assert.equal((await popup.evaluate((id) => chrome.tabGroups.get(id), second.groupId)).title, 'Research');
+  pass('实际书签目录含最后同步日期，两个同名原生group继续保留原名称', { folderId: folder1, folderTitle: datedNode.title, nativeTitle: datedNative.title, localDate: datedRecord.lastSyncedDate });
 
   const pausedTab = await popup.evaluate(async ({ groupId, url }) => { const tab = await chrome.tabs.create({ url, active: false }); await chrome.tabs.group({ groupId, tabIds: [tab.id] }); return tab.id; }, { groupId: first.groupId, url: `${base}/manual-only` });
   await new Promise((done) => setTimeout(done, 1800));
@@ -187,7 +203,8 @@ try {
   pass('URL及单独title变化自动更新原书签');
 
   await popup.evaluate((id) => chrome.tabGroups.update(id, { title: 'Renamed', color: 'red', collapsed: true }), first.groupId);
-  await waitFor(async () => (await popup.evaluate((id) => chrome.bookmarks.get(id), folder1))[0].title === 'Renamed', 'group改名');
+  await waitFor(async () => { const saved = await record(first.groupId); return (await popup.evaluate((id) => chrome.bookmarks.get(id), folder1))[0].title === formatFolderTitle('Renamed', saved.lastSyncedDate || localDate(saved.updatedAt)); }, 'group改名');
+  assert.equal((await popup.evaluate((id) => chrome.tabGroups.get(id), first.groupId)).title, 'Renamed');
   assert.equal((await entries(folder1)).length, 3);
   pass('group改名同步，颜色和折叠忽略');
 
@@ -404,6 +421,24 @@ try {
   await popup.waitForFunction((id) => [...document.querySelector('#restore-folder').options].some((option) => option.value === id), importedId);
   await show('saved');
   await popup.locator('#restore-folder').selectOption(importedId);
+  if ((await status()).folders.find((folder) => folder.id === importedId).uncertain) {
+    assert.equal(await popup.locator('#restore').isDisabled(), true, '未确认的打开组不能通过恢复导入目录再打开一次');
+    await show('attention');
+    const pending = await status(); const local = (await snapshot()).local.tabGroupBookmarkSync;
+    for (const issue of pending.issues) {
+      const original = Object.values(local.records).find((record) => record.id !== importedId && record.groupId === issue.groupId);
+      assert.ok(original, '隔离测试应能明确选择该打开组先前保存的原目录');
+      if (!(await status()).issues.some((current) => current.groupId === issue.groupId)) {
+        assert.equal((await record(issue.groupId))?.id, original.id, '另一个唯一候选应继续绑定原目录');
+        continue;
+      }
+      const row = popup.locator(`.issue[data-group-id="${issue.groupId}"]`);
+      await row.locator('select').selectOption(original.id); await row.locator('button').click(); await confirmAction();
+    }
+    await waitFor(async () => !(await status()).folders.find((folder) => folder.id === importedId).uncertain, '明确确认其他打开组后导入目录可恢复');
+    await show('saved'); await popup.locator('#restore-folder').selectOption(importedId);
+    pass('新导入目录在其他打开组尚未确认时禁止重复恢复，弹窗确认原关联后才允许恢复');
+  }
   await popup.locator('#restore').click();
   await confirmAction();
   const importedGroup = await waitFor(async () => (await popup.evaluate((id) => chrome.tabGroups.query({}), importedId)).find((group) => group.title === 'Imported group'), '标记导入后恢复group');
@@ -506,6 +541,7 @@ try {
   await popup.locator('#cloud-sync').check();
   await waitFor(async () => (await status()).settings.cloudSync, '返回目录检查启用云关联');
   const beforeReturn = await record(importedGroup.id);
+  const beforeReturnNode = await popup.evaluate(async (id) => (await chrome.bookmarks.get(id))[0], beforeReturn.folderId);
   const returnChildren = await entries(beforeReturn.folderId);
   await popup.evaluate((id) => chrome.bookmarks.removeTree(id), beforeReturn.folderId);
   await waitFor(async () => (await status()).deletedFolders.some((item) => item.id === beforeReturn.id), '原目录丢失暂停');
@@ -513,7 +549,7 @@ try {
     const folder = await chrome.bookmarks.create({ parentId, title });
     for (const child of children) if (child.url) await chrome.bookmarks.create({ parentId: folder.id, title: child.title, url: child.url });
     return folder;
-  }, { parentId: (await status()).rootId, title: beforeReturn.title, children: returnChildren });
+  }, { parentId: (await status()).rootId, title: beforeReturnNode.title, children: returnChildren });
   await waitFor(async () => (await status()).deletedFolders.find((item) => item.id === beforeReturn.id)?.recoveryFolders.some((item) => item.folderId === arrived.id), '新ID返回目录等待用户确认');
   await popup.waitForFunction((id) => document.querySelector(`[data-record-id="${id}"] [data-action="recover-folder"]`), beforeReturn.id);
   await show('attention');
@@ -538,11 +574,11 @@ try {
   assert.deepEqual((await record(importedGroup.id)).localSnapshot.entries, nativeBaseline, '远端编辑前本机已提交URL与title必须与最后基线一致');
   evidence.beforeCloudRestart = { localBaseline: (await record(importedGroup.id)).localSnapshot, nativeBaseline };
   const remoteOrdinary = arrivedEntries.find((item) => !isMarker(item));
-  const remoteMarker = arrivedEntries.find(isMarker);
+  const remoteMarker = (await entries(arrived.id)).find(isMarker);
   await popup.evaluate(async ({ bookmarkId, markerId, markerUrl }) => {
     await chrome.bookmarks.update(bookmarkId, { title: 'Remote title survives process restart' });
     await chrome.bookmarks.update(markerId, { url: markerUrl });
-  }, { bookmarkId: remoteOrdinary.id, markerId: remoteMarker.id, markerUrl: markerUrl({ id: beforeReturn.id, color: 'pink' }) });
+  }, { bookmarkId: remoteOrdinary.id, markerId: remoteMarker.id, markerUrl: markerUrl({ id: beforeReturn.id, color: 'pink', datedTitle: parseMarker(remoteMarker).dated === true }) });
   const beforeReadOnlyRestart = await entries(arrived.id);
   await context.close(); context = null;
   await launch(['--restore-last-session']);
@@ -647,7 +683,8 @@ try {
   assert.equal(journalRecord.entries.length, 2);
   await popup.evaluate(async ({ id, lastBookmark }) => {
     const key = 'tabGroupBookmarkSync'; const state = (await chrome.storage.local.get(key))[key];
-    const record = state.records[id]; record.transaction = { title: record.title, entries: structuredClone(record.entries) };
+    const record = state.records[id]; const folder = (await chrome.bookmarks.get(record.folderId))[0];
+    record.transaction = { title: record.title, folderTitle: folder.title, lastSyncedDate: record.lastSyncedDate ?? null, datedTitle: !!record.datedTitle, entries: structuredClone(record.entries) };
     await chrome.storage.local.set({ [key]: state });
     await chrome.bookmarks.remove(lastBookmark);
   }, { id: beforeReturn.id, lastBookmark: journalRecord.entries[1].bookmarkId });
@@ -662,6 +699,51 @@ try {
   assert.deepEqual((await entries(arrived.id)).filter((item) => !isMarker(item)).map((item) => item.url), journalRecord.entries.map((item) => item.url));
   assert.equal((await snapshot()).local.tabGroupBookmarkSync.records[beforeReturn.id].transaction, undefined);
   pass('实际半写入书签和持久事务经冷启动后，弹窗恢复先修复完整内容再创建group', { interruptedWriteSimulated: true, restoreExecutedInRealChrome: true });
+
+  // Lose only extension mapping metadata inside this isolated profile. Existing
+  // bookmark nodes and native groups remain the same real Chrome objects.
+  await show('settings');
+  if (await popup.locator('#auto-sync').isChecked()) await popup.locator('#auto-sync').uncheck();
+  if (await popup.locator('#cloud-sync').isChecked()) await popup.locator('#cloud-sync').uncheck();
+  await waitFor(async () => !(await status()).settings.autoSync && !(await status()).settings.cloudSync, '丢失映射测试关闭自动及云关联');
+  const mappingNative = (await popup.evaluate(() => chrome.tabGroups.query({}))).find((group) => group.title === 'Imported group');
+  assert.ok(mappingNative, '映射清除前应有实际打开的原group');
+  await waitFor(async () => (await popup.evaluate((id) => chrome.tabs.query({ groupId: id }), mappingNative.id)).every((tab) => tab.status === 'complete'), '清除映射前页面加载完成');
+  const mappingOriginal = await record(mappingNative.id);
+  assert.equal(mappingOriginal.id, beforeReturn.id); assert.equal(mappingOriginal.folderId, arrived.id);
+  const mappingBefore = await snapshot();
+  const directoryIds = (tree) => {
+    const ids = [];
+    const visit = (node) => { if (!node.url) ids.push(node.id); for (const child of node.children || []) visit(child); };
+    tree.forEach(visit); return ids.sort();
+  };
+  const mappingFolderIds = directoryIds(mappingBefore.bookmarks);
+  const mappingBookmarkIds = (await entries(arrived.id)).map((node) => node.id);
+  await reloadExtension({ clearMapping: true });
+  const pendingMapping = await waitFor(async () => { const current = await status(); return current.folders.some((folder) => folder.folderId === arrived.id && folder.requiresConfirmation) && current.issues.some((issue) => issue.groupId === mappingNative.id) && current; }, '原folder在映射丢失后进入待确认');
+  assert.equal(pendingMapping.settings.autoSync, false); assert.equal(pendingMapping.settings.cloudSync, false);
+  assert.equal(await record(mappingNative.id), undefined, '未经确认不能自动接管旧目录');
+  assert.deepEqual((await snapshot()).bookmarks, mappingBefore.bookmarks, '只读找回旧目录不能改写真实书签');
+  assert.deepEqual((await popup.evaluate(() => chrome.tabGroups.query({}))).sort((a, b) => a.id - b.id), [...mappingBefore.groups].sort((a, b) => a.id - b.id));
+  await popup.locator('#sync').click(); await popup.waitForFunction(() => !document.querySelector('#sync').disabled);
+  assert.deepEqual(directoryIds((await snapshot()).bookmarks), mappingFolderIds, '确认前立即同步不能新增任何目录');
+  assert.deepEqual((await snapshot()).bookmarks, mappingBefore.bookmarks, '确认前立即同步不能改写旧书签');
+  const mappingCandidate = (await status()).folders.find((folder) => folder.folderId === arrived.id);
+  assert.equal(mappingCandidate.requiresConfirmation, true); assert.equal(mappingCandidate.id, mappingOriginal.id, '合法marker保留原UUID');
+  await show('attention');
+  const mappingIssue = popup.locator(`.issue[data-group-id="${mappingNative.id}"]`);
+  await mappingIssue.waitFor({ state: 'visible' });
+  assert.equal(await mappingIssue.locator('select').inputValue(), '__choose__');
+  assert.equal(await mappingIssue.locator('button').isDisabled(), true);
+  await mappingIssue.locator('select').selectOption(mappingCandidate.id); await mappingIssue.locator('button').click(); await confirmAction();
+  await waitFor(async () => (await record(mappingNative.id))?.folderId === arrived.id, '明确选择旧folder后复用原关联');
+  assert.equal((await record(mappingNative.id)).id, mappingOriginal.id);
+  assert.equal((await status()).rootId, rootBeforeUndo);
+  assert.deepEqual(directoryIds((await snapshot()).bookmarks), mappingFolderIds);
+  assert.deepEqual((await entries(arrived.id)).map((node) => node.id), mappingBookmarkIds);
+  assert.equal((await popup.evaluate((id) => chrome.tabGroups.get(id), mappingNative.id)).title, mappingNative.title);
+  evidence.mappingReset = { keysRemoved: ['tabGroupBookmarkSync', 'tabGroupBookmarkSession'], settingsPreserved: true, groupId: mappingNative.id, recordId: mappingOriginal.id, folderId: arrived.id, directoryIds: mappingFolderIds, bookmarkIds: mappingBookmarkIds, realGoogleLoginTested: false };
+  pass('仅清除扩展映射后原目录待确认且同步不新增目录，明确选择原目录后复用根目录、UUID及folder/bookmark IDs', evidence.mappingReset);
   evidence.final = await snapshot();
   assert.deepEqual(evidence.runtimeErrors, []);
   evidence.result = 'passed';

@@ -1,12 +1,26 @@
 {
   "manifest_version": 3,
   "name": "Tab Group Bookmarks Sync",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "将Chrome原生标签组持续同步到书签，整组关闭后保留最后快照。",
   "minimum_chrome_version": "120",
-  "permissions": ["tabGroups", "tabs", "bookmarks", "storage", "alarms"],
+  "permissions": [
+    "tabGroups",
+    "tabs",
+    "bookmarks",
+    "storage",
+    "alarms"
+  ],
   "incognito": "not_allowed",
-  "background": { "service_worker": "background.js", "type": "module" },
-  "action": { "default_title": "标签组书签同步", "default_popup": "popup.html" },
-  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'" }
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "标签组书签同步",
+    "default_popup": "popup.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'"
+  }
 }

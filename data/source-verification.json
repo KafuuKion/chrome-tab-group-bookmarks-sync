@@ -1,21 +1,23 @@
 {
-  "checkedAt": "2026-10-13T05:03:31.159Z",
-  "staticTimestamp": "2026-10-13T04:33:05.919Z",
-  "browserStartedAt": "2026-10-13T04:49:36.750Z",
-  "browserFinishedAt": "2026-10-13T04:54:08.501Z",
-  "mockTests": 119,
-  "mockPass": 119,
-  "realBrowserChecks": 35,
+  "checkedAt": "2026-10-22T16:19:44.936Z",
+  "staticTimestamp": "2026-10-22T16:12:33.521Z",
+  "browserStartedAt": "2026-10-22T16:18:09.510Z",
+  "browserFinishedAt": "2026-10-22T16:19:36.895Z",
+  "mockTests": 169,
+  "mockPass": 169,
+  "realBrowserChecks": 38,
   "runtimeErrors": [],
   "result": "passed",
   "extensionSha256": {
     "background.js": "d3065c2a8948fd5675a2061ff6b23886823550d327db33e9d8ff8b31cc2e676d",
-    "cloud-links.js": "c6bfb2d838089802beb044799d2c5aec7177fc02b82ca07b235c8de41504588a",
-    "manifest.json": "815c27db58f16840091f5ea69bb2fe3734f70e93a302f1d6c273a926c0fbbbc8",
-    "popup.css": "7ac3a458099ca0f6024aa3a8f9aec8885bf2f249389aa7ba6f8c623489c8a31a",
-    "popup.html": "4f85d14471c5bf7eed959e40a92eb0bf21ce5a6460be37a9c70810e2db264f3b",
-    "popup.js": "32ad57aaf55757824fedbffe75a632f7c29fc89e8c83506a86291ddb62ab84b9",
+    "cloud-links.js": "bb3bc231edce8f7b6b7a8b7ff9e3c8bc483ea5b2085fa2520482ce7881fe96ca",
+    "folder-titles.js": "e350bd5d9031a4fa8644fa17b7c5524fc3e9def07fe4909c5bb49432bf553ae2",
+    "manifest.json": "0b10aa2872dc2d4b7bc790fc01ce847b6f2d043b151884f54449cadef0931b8c",
+    "mapping-guard.js": "126e781d1b1de50a5446a9607f2b3efe80b08560fc8c85fce27a85e4a3f50abb",
+    "popup.css": "b1ffe7a9c1088e6a866ba177b28ddbb4535a9006ed7d733e6741a104c086ec89",
+    "popup.html": "a0374a5ef5a06716e5abb2047c80a481c556e46c5de8e549d0d66b574533864e",
+    "popup.js": "764eb2e642e6cd6e6050c9cd11b3a1504fb93b50f405a5d4bc0e4e9871d641ba",
     "sync-controller.js": "fb32eb640e27f077be08e01b4364fed87792fe69d330229b1aa8eb604a50b99e",
-    "sync-engine.js": "a43a73cb99c6f1bd716ee59f9cfbbf7d520ea1ab252bcbd3ae66f0a5a0462158"
+    "sync-engine.js": "87e22f4c5786edfc04fa578a76b2e9af2691204ccb584d54621727d8eaa48d57"
   }
 }

@@ -14,19 +14,19 @@ async function returnedFolder(f, old, { color = 'orange', title = 'Project', par
 test('Chrome restart and first cloud scan preserve remote titles, bookmark order and marker color when local group is unchanged', async () => {
   const f = await saved(); await f.engine.setCloudEnabled(true); const old = structuredClone(f.record());
   await f.api.bookmarks.update(old.entries[0].bookmarkId, { title: 'Remote title' }); await f.api.bookmarks.move(old.entries[1].bookmarkId, { index: 0 });
-  const marker = f.children(old.folderId).find(isMarker); await f.api.bookmarks.update(marker.id, { url: markerUrl({ id: old.id, color: 'orange' }) }); const remote = structuredClone(f.children(old.folderId));
+  const marker = f.children(old.folderId).find(isMarker); await f.api.bookmarks.update(marker.id, { url: markerUrl({ ...old, color: 'orange' }) }); const remote = structuredClone(f.children(old.folderId));
   f.groups.clear(); f.tabs.clear(); f.restartBrowser(); f.group(50, 'Project'); f.tab(500, 50, 'https://one.test', 'Local one', 0); f.tab(501, 50, 'https://two.test', 'Local two', 1); f.calls.length = 0;
   await f.engine.setCloudEnabled(true); await f.engine.getStatus(); await f.engine.reconcile({ repairBookmarks: false });
   assert.equal(f.record(50).id, old.id); assert.deepEqual(f.children(old.folderId), remote); assert.equal(f.calls.length, 0);
   f.tabs.get(500).title = 'Local changed later'; await f.engine.reconcile({ repairBookmarks: false }); assert.equal(f.nodes.get(old.entries[0].bookmarkId).title, 'Local changed later');
-  assert.equal(f.children(old.folderId).find(isMarker).url, markerUrl({ id: old.id, color: 'orange' }));
-  await f.engine.reconcile(); assert.equal(f.children(old.folderId).find(isMarker).url, markerUrl({ id: old.id, color: 'blue' }));
+  assert.equal(f.children(old.folderId).find(isMarker).url, markerUrl({ ...old, color: 'orange' }));
+  await f.engine.reconcile(); assert.equal(f.children(old.folderId).find(isMarker).url, markerUrl({ ...old, color: 'blue' }));
 });
 
 test('Chrome storage key ordering after restart cannot make an unchanged local baseline overwrite remote content', async () => {
   const f = await saved(); await f.engine.setCloudEnabled(true); const old = structuredClone(f.record());
   await f.api.bookmarks.update(old.entries[0].bookmarkId, { title: 'Remote title survives storage sorting' }); await f.api.bookmarks.move(old.entries[1].bookmarkId, { index: 0 });
-  const marker = f.children(old.folderId).find(isMarker); await f.api.bookmarks.update(marker.id, { url: markerUrl({ id: old.id, color: 'orange' }) }); const remote = structuredClone(f.children(old.folderId));
+  const marker = f.children(old.folderId).find(isMarker); await f.api.bookmarks.update(marker.id, { url: markerUrl({ ...old, color: 'orange' }) }); const remote = structuredClone(f.children(old.folderId));
   const sortKeys = (value) => Array.isArray(value) ? value.map(sortKeys) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sortKeys(value[key])])) : value;
   for (const area of [f.api.storage.local, f.api.storage.session]) { const get = area.get; area.get = async (key) => sortKeys(await get(key)); }
   f.groups.clear(); f.tabs.clear(); f.restartBrowser(); f.group(50, 'Project'); f.tab(500, 50, 'https://one.test', 'Local one', 0); f.tab(501, 50, 'https://two.test', 'Local two', 1); f.calls.length = 0;
@@ -34,21 +34,21 @@ test('Chrome storage key ordering after restart cannot make an unchanged local b
   await f.engine.getStatus(); await f.engine.reconcile({ repairBookmarks: false }); await f.engine.reconcile({ repairBookmarks: false });
   assert.equal(f.record(50).id, old.id); assert.deepEqual(f.children(old.folderId), remote); assert.equal(f.calls.length, 0);
   f.tabs.get(500).title = 'An actual later native title change'; await f.engine.reconcile({ repairBookmarks: false }); assert.equal(f.nodes.get(old.entries[0].bookmarkId).title, 'An actual later native title change');
-  assert.equal(f.children(old.folderId).find(isMarker).url, markerUrl({ id: old.id, color: 'orange' }));
+  assert.equal(f.children(old.folderId).find(isMarker).url, markerUrl({ ...old, color: 'orange' }));
 });
 
-test('first automatic link of an imported folder establishes a local baseline without rewriting remote custom titles', async () => {
+test('explicitly confirming an imported folder establishes a local baseline without rewriting remote custom titles', async () => {
   const f = fixture(); const folder = await returnedFolder(f, { id: 'cloud-project', entries: [{ url: 'https://one.test', title: 'Custom' }] }); const before = structuredClone(f.children(folder.id));
   f.group(1, 'Project'); f.tab(10, 1, 'https://one.test', 'Actual page title'); await f.engine.setCloudEnabled(true); f.calls.length = 0;
-  await f.engine.reconcile({ repairBookmarks: false }); assert.equal(f.record().folderId, folder.id); assert.deepEqual(f.children(folder.id), before); assert.equal(f.calls.length, 0);
+  await f.engine.reconcile({ repairBookmarks: false }); assert.equal(f.engine.session.bindings[1], undefined); await f.engine.resolve(1, 'cloud-project'); await f.engine.reconcile({ repairBookmarks: false }); assert.equal(f.record().folderId, folder.id); assert.deepEqual(f.children(folder.id), before); assert.equal(f.calls.length, 0);
   f.tabs.get(10).title = 'Changed page title'; await f.engine.reconcile({ repairBookmarks: false }); assert.equal(f.children(folder.id)[0].title, 'Changed page title');
 });
 
 test('worker restart and routine scans keep a remote marker color while local color is unchanged', async () => {
   const f = await saved(); await f.engine.setCloudEnabled(true); const old = structuredClone(f.record()); const marker = f.children(old.folderId).find(isMarker);
-  await f.api.bookmarks.update(marker.id, { url: markerUrl({ id: old.id, color: 'pink' }) }); f.restartWorker(); f.calls.length = 0;
-  await f.engine.setCloudEnabled(true); await f.engine.reconcile({ repairBookmarks: false }); assert.equal(f.nodes.get(marker.id).url, markerUrl({ id: old.id, color: 'pink' })); assert.equal(f.calls.length, 0);
-  f.groups.get(1).color = 'green'; await f.engine.captureGroup(f.groups.get(1)); assert.equal(f.nodes.get(marker.id).url, markerUrl({ id: old.id, color: 'green' }));
+  await f.api.bookmarks.update(marker.id, { url: markerUrl({ ...old, color: 'pink' }) }); f.restartWorker(); f.calls.length = 0;
+  await f.engine.setCloudEnabled(true); await f.engine.reconcile({ repairBookmarks: false }); assert.equal(f.nodes.get(marker.id).url, markerUrl({ ...old, color: 'pink' })); assert.equal(f.calls.length, 0);
+  f.groups.get(1).color = 'green'; await f.engine.captureGroup(f.groups.get(1)); assert.equal(f.nodes.get(marker.id).url, markerUrl({ ...old, color: 'green' }));
 });
 
 test('a returned UUID with changed folder and bookmark IDs is offered but stays paused until confirmed', async () => {
@@ -111,7 +111,7 @@ test('transient loading titles during first cloud recovery do not replace remote
 
 test('first color observation of an imported native group is a baseline, not a local color edit', async () => {
   const f = fixture(); const folder = await returnedFolder(f, { id: 'cloud-project', entries: [{ url: 'https://one.test', title: 'Custom' }] }); f.group(1, 'Project'); f.tab(10, 1, 'https://one.test', 'Actual title');
-  await f.engine.setCloudEnabled(true); f.restartWorker(); await f.engine.setCloudEnabled(true); await f.engine.getStatus(); const marker = f.children(folder.id).find(isMarker); const original = marker.url; f.calls.length = 0;
+  await f.engine.setCloudEnabled(true); f.restartWorker(); await f.engine.setCloudEnabled(true); await f.engine.getStatus(); await f.engine.resolve(1, 'cloud-project'); const marker = f.children(folder.id).find(isMarker); const original = marker.url; f.calls.length = 0;
   await f.engine.captureGroup({ ...f.groups.get(1), title: 'Renamed' }); assert.equal(f.nodes.get(marker.id).url, original); assert.equal(f.calls.length, 0);
   f.groups.get(1).color = 'green'; await f.engine.captureGroup(f.groups.get(1)); assert.equal(f.nodes.get(marker.id).url, markerUrl({ id: 'cloud-project', color: 'green' }));
 });
@@ -128,7 +128,7 @@ test('a restart with temporarily unavailable tab URLs marks old active folders u
 });
 
 test('upgrading a legacy cloud import without local epoch does not turn remote titles and colors into local edits', async () => {
-  const f = fixture(); const folder = await returnedFolder(f, { id: 'legacy-cloud', entries: [{ url: 'https://one.test', title: 'Custom' }] }); await f.engine.setCloudEnabled(true); const record = f.engine.state.records['legacy-cloud']; delete record.localSnapshot; delete record.localColor; await f.engine.saveState(); const before = structuredClone(f.children(folder.id));
+  const f = fixture(); const folder = await returnedFolder(f, { id: 'legacy-cloud', entries: [{ url: 'https://one.test', title: 'Custom' }] }); await f.engine.setCloudEnabled(true); const record = f.engine.state.records['legacy-cloud']; delete record.localSnapshot; delete record.localColor; delete record.requiresConfirmation; await f.engine.saveState(); const before = structuredClone(f.children(folder.id));
   f.restartBrowser(); f.group(50, 'Project'); f.tab(500, 50, 'https://one.test', 'Actual page title'); f.calls.length = 0; await f.engine.setCloudEnabled(true); await f.engine.getStatus(); await f.engine.reconcile({ repairBookmarks: false });
   assert.deepEqual(f.children(folder.id), before); assert.equal(f.calls.length, 0);
 });
@@ -136,12 +136,12 @@ test('upgrading a legacy cloud import without local epoch does not turn remote t
 test('legacy closed cloud cache with an epoch establishes a new native baseline without rewriting remote titles', async () => {
   const f = await saved(); await f.engine.setCloudEnabled(true); const old = structuredClone(f.record()); f.closeGroup(); await f.engine.reconcile({ repairBookmarks: false });
   await f.api.bookmarks.update(old.entries[0].bookmarkId, { title: 'Remote custom title while closed' });
-  const marker = f.children(old.folderId).find(isMarker); await f.api.bookmarks.update(marker.id, { url: markerUrl({ id: old.id, color: 'orange' }) }); await f.engine.getStatus();
+  const marker = f.children(old.folderId).find(isMarker); await f.api.bookmarks.update(marker.id, { url: markerUrl({ ...old, color: 'orange' }) }); await f.engine.getStatus();
   const legacy = f.engine.state.records[old.id]; assert.ok(legacy.epoch); assert.equal(legacy.entries[0].title, 'Remote custom title while closed'); delete legacy.localSnapshot; delete legacy.localColor; await f.engine.saveState();
   const remote = structuredClone(f.children(old.folderId)); f.restartBrowser(); f.group(50, 'Project'); f.tab(500, 50, 'https://one.test', 'Actual current title', 0); f.tab(501, 50, 'https://two.test', 'Local two', 1); f.calls.length = 0;
   await f.engine.setCloudEnabled(true); await f.engine.getStatus(); await f.engine.reconcile({ repairBookmarks: false }); assert.deepEqual(f.children(old.folderId), remote); assert.equal(f.calls.length, 0);
   f.tabs.get(500).title = 'A later local title change'; await f.engine.reconcile({ repairBookmarks: false }); assert.equal(f.nodes.get(old.entries[0].bookmarkId).title, 'A later local title change');
-  assert.equal(f.children(old.folderId).find(isMarker).url, markerUrl({ id: old.id, color: 'orange' }));
+  assert.equal(f.children(old.folderId).find(isMarker).url, markerUrl({ ...old, color: 'orange' }));
 });
 
 test('cloud automatic sync preserves duplicate tab bookmark identities after reorder and navigation', async () => {
@@ -162,14 +162,14 @@ test('a stale color event after group removal and ID reuse cannot update the pre
 
 test('a real removed-group observation retains the final local color even while automatic sync is off', async () => {
   const f = await saved(); await f.engine.setCloudEnabled(true); const old = structuredClone(f.record()); f.groups.get(1).color = 'green'; const closing = structuredClone(f.groups.get(1)); f.closeGroup();
-  await f.engine.captureGroup(closing, { removed: true }); assert.equal(f.children(old.folderId).find(isMarker).url, markerUrl({ id: old.id, color: 'green' }));
+  await f.engine.captureGroup(closing, { removed: true }); assert.equal(f.children(old.folderId).find(isMarker).url, markerUrl({ ...old, color: 'green' }));
 });
 
 test('a failed local color publication retries on a later scan without a new color edit', async () => {
   const f = await saved(); await f.engine.setCloudEnabled(true); const record = f.record(); const marker = f.children(record.folderId).find(isMarker); f.groups.get(1).color = 'green'; let fail = true;
   f.setHook((name, id) => { if (name === 'update' && id === marker.id && fail) { fail = false; throw new Error('Temporary marker update failure'); } });
   await assert.rejects(f.engine.captureGroup(f.groups.get(1)), /Temporary marker/); assert.equal(f.engine.state.records[record.id].pendingColor, true);
-  f.setHook(null); f.restartWorker(); await f.engine.setCloudEnabled(true); assert.equal(f.nodes.get(marker.id).url, markerUrl({ id: record.id, color: 'green' })); assert.equal(f.engine.state.records[record.id].pendingColor, undefined);
+  f.setHook(null); f.restartWorker(); await f.engine.setCloudEnabled(true); assert.equal(f.nodes.get(marker.id).url, markerUrl({ ...record, color: 'green' })); assert.equal(f.engine.state.records[record.id].pendingColor, undefined);
 });
 
 test('an uncommitted competitor cannot let a ready group claim the only original folder prematurely', async () => {

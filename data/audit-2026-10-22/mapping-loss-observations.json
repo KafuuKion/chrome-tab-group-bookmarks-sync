@@ -1,0 +1,31 @@
+{
+  "auditDate": "2026-10-22",
+  "timezone": "Asia/Singapore",
+  "baseCommit": "3b9b3243e816c947cd3590f31ce1ab7b981b4446",
+  "method": "Existing isolated fake-chrome fixture. The scenarios clear only simulated STATE_KEY/storage.session and retain or delay the simulated bookmark tree. No real account login, sign-out, local user bookmarks, or Google cloud data was changed.",
+  "baseline": "Current source before mapping-guard inventory integration; folder date naming work was concurrent and does not change the missing-mapping creation decision.",
+  "observations": [
+    {
+      "scenario": "missing local mappings, cloud disabled, existing unmarked managed root",
+      "steps": ["Create Project native group and sync it", "Delete f.local[STATE_KEY]", "Call f.restartBrowser()", "Call getStatus(), then reconcile()"],
+      "before": {"rootId":"11","folderId":"12"},
+      "after": {"rootIds":["11","14"],"boundFolderId":"15"},
+      "bookmarkCreates": [{"parentId":"1","title":"Tab Group Sync setup uuid-4"},{"parentId":"14","title":"Tab Group Sync setup uuid-6"},{"parentId":"15","index":0,"title":"Page","url":"https://one.test"}]
+    },
+    {
+      "scenario": "existing UUID marker, missing local mappings, cloud disabled after restart",
+      "steps": ["Create Project native group and sync it", "Enable cloud marker publication", "Delete f.local[STATE_KEY]", "Call f.restartBrowser() with cloud disabled", "Call getStatus(), then reconcile()"],
+      "before": {"rootId":"11","folderId":"12"},
+      "after": {"rootIds":["11","15"],"boundFolderId":"16"},
+      "bookmarkCreates": [{"parentId":"1","title":"Tab Group Sync setup uuid-4"},{"parentId":"15","title":"Tab Group Sync setup uuid-6"},{"parentId":"16","index":0,"title":"Page","url":"https://one.test"}]
+    },
+    {
+      "scenario": "old account bookmark tree arrives after the first automatic scan",
+      "steps": ["Create and cloud-mark a Project folder", "Temporarily remove all simulated old managed bookmark nodes", "Delete f.local[STATE_KEY] and restart", "Set cloudEnabled=true", "Call getStatus(), then reconcile({repairBookmarks:false})", "Return the old nodes", "Call getStatus()"],
+      "afterFirstScan": {"rootId":"15","folderId":"16","uuid":"uuid-6"},
+      "afterOldTreeReturns": {"rootIds":["15","11"],"folders":[{"id":"uuid-6","folderId":"16"},{"id":"uuid-3","folderId":"12"}],"boundUUID":"uuid-6","cloudConflicts":[]}
+    }
+  ],
+  "conclusionScope": "The extension has reproducible duplicate-creation paths when its mapping metadata is unavailable. These observations do not establish that a real Chrome restart or sign-in deleted this user's metadata.",
+  "minimalProtection": "Inventory pre-existing managed roots and marker folders before creating a fresh mapping; require explicit folder selection or explicit independent creation when prior evidence exists, and retain unresolved candidates after the first confirmation. If cloud mode is already enabled but no old data is visible yet, automatic first creation needs a persisted user-choice barrier rather than assuming an empty first scan proves there is no old data."
+}

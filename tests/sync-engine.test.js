@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture } from './fake-chrome.js';
 import { STATE_KEY, SESSION_KEY } from '../extension/sync-engine.js';
+import { formatFolderTitle, localDate } from '../extension/folder-titles.js';
 
 test('installation reads all groups in multiple windows, keeps duplicate URLs and unnamed groups', async () => {
   const f = fixture();
@@ -10,7 +11,7 @@ test('installation reads all groups in multiple windows, keeps duplicate URLs an
   await f.engine.reconcile();
   assert.equal(new Set([f.record(1).folderId, f.record(2).folderId, f.record(3).folderId]).size, 3);
   assert.equal(f.children(f.record(1).folderId).length, 2);
-  assert.equal(f.nodes.get(f.record(3).folderId).title, '未命名标签组');
+  assert.equal(f.nodes.get(f.record(3).folderId).title, formatFolderTitle('', localDate(f.engine.now())));
 });
 
 test('adds tabs and updates committed URL/title by tab ID without changing bookmark ID', async () => {
@@ -38,7 +39,7 @@ test('group rename updates folder; color/collapse changes produce zero bookmark 
   const f = fixture(); f.group(); f.tab(10); await f.engine.reconcile();
   const folderId = f.record().folderId;
   f.groups.get(1).title = 'Project A'; await f.engine.reconcile();
-  assert.equal(f.nodes.get(folderId).title, 'Project A');
+  assert.equal(f.nodes.get(folderId).title, formatFolderTitle('Project A', localDate(f.engine.now())));
   f.calls.length = 0; f.groups.get(1).color = 'red'; f.groups.get(1).collapsed = true;
   await f.engine.reconcile(); assert.deepEqual(f.calls, []);
 });
@@ -109,7 +110,8 @@ test('changed restored content is never automatically identified using name alon
 
 test('same-name unrelated folder is not taken over; bookmark order follows tab order', async () => {
   const f = fixture(); const foreign = await f.api.bookmarks.create({ parentId: '1', title: 'Tab Group Sync' });
-  f.group(); f.tab(10); f.tab(11); await f.engine.reconcile(); assert.notEqual(f.engine.state.rootId, foreign.id);
+  f.group(); f.tab(10); f.tab(11); await f.engine.reconcile(); assert.equal(f.engine.status().activeCount, 0); assert.equal(f.engine.status().issues.length, 1);
+  await f.engine.resolve(1, null); await f.engine.reconcile(); assert.notEqual(f.engine.state.rootId, foreign.id); assert.deepEqual(f.children(foreign.id), []);
   f.tabs.get(11).index = 0; await f.engine.reconcile();
   assert.deepEqual(f.children(f.record().folderId).map((node) => node.url), ['https://example.test/11', 'https://example.test/10']);
 });

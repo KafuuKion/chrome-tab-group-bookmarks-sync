@@ -1,17 +1,15 @@
 # 项目状态
 
-更新日期：2026-10-13。当前版本v1.3.0，工作分支codex/stability-popup-redesign。
+更新日期：2026-10-23。当前版本v1.4.0，工作分支codex/stability-popup-redesign，起点提交3b9b324。用户不能确认日常Chrome当前加载版本，未将代码复现断言为其现场重复目录原因。
 
-本轮已完成用户操作审查、稳定性修复和全部管理功能的弹窗重设计。用户明确选择所有管理留在弹窗，现提供「当前标签组」「已保存」「需要处理」「设置」四页签，固定底部操作、目录搜索、就近恢复、关联选择和清除确认。
+本轮已实现目标书签目录最后同步日期，格式为Research（最后同步：2026-10-23）。日期取执行设备本地日期，只在成功同步或核对原生内容与目录完全一致后更新；关闭快照、暂停、失败、读取状态和恢复group不更新日期。日期不作为映射身份，不带回原生group名；云端内容不同且本机未变时保留旧日期。日期改名中途关闭也恢复原名和上次成功快照。弹窗显示实际目录名称、日期及运行中版本号。
 
-保留原需求：自动同步和云关联分别默认关闭，扫描周期60秒、最低30秒。单向持续同步原生groups到bookmarks，同URL逐条保留，同名group用内部UUID区分；每组持续使用同一个folder。整组关闭、解除、删除及最后一个tab关闭保留最后成功快照。恢复读取当前直接书签，保留颜色并复用原folder。用户清除删除记录后继续暂停，只有明确选择才恢复。最小5项权限、无host权限、无远端服务。
+重复保护增加三类回归：部分重开同时参考独立本机快照；映射缺失时只读发现旧根目录和合法标记，确认前不自动创建或绑定；已关闭快照的原目录暂缺时仍保护可能重开的组，即使另一组正常同步也不绕过。新发现目录须确认，仍可能对应打开组时先处理关联，没有可能打开组时允许确认恢复。云自动首建不根据固定秒数推定账号书签已下载完成。已有有效映射仍按唯一URL及重复次数恢复。原有重复目录不自动合并或删除。
 
-修复包括只读状态重建关联并拒绝重复恢复、云模式跨重启本机基线与字段语义比较、未变化时保留远端标题和颜色、同UUID新本机ID目录返回等待确认、误删根目录Undo复用原ID、持续改title不延长成员删除等待、初始化失败可重试、重复URL重排不交换book身份、中断事务先修复再恢复、找回目录后原group重开防重复，以及冷worker删除事件颜色读取。未知新group可明确单独保存而不清除旧暂停身份。
+保留原需求：所有管理在四页签弹窗内；自动同步与云关联分别默认关闭，扫描60秒、最低30秒；单向group到bookmarks，同URL逐条、同名UUID分离；关闭/解除/删除group保留单个原folder最后成功内容；恢复复用原folder并保留颜色；清除已删除记录后仍暂停，明确操作才恢复。权限保持tabGroups/tabs/bookmarks/storage/alarms，无host权限和扩展远端服务。
 
-验证：119/119项模拟测试及静态检查通过，35组隔离Chrome实际检查通过，扩展各文件源码SHA256一致。正常进程重启真实恢复原生groups；SIGKILL后本轮Chrome未重开groups，但原UUID、folder/bookmark ID和URL保留，弹窗手动恢复成功。即时强制退出前未落盘的标题与颜色回退到已有磁盘值，这一边界有原始证据。真实Google重新登录、跨设备云传输、电脑休眠及大规模实际Chrome未测试。
+验证已完成：169/169项模拟测试及静态检查、38组隔离真实Chrome检查通过，data/source-verification.json核对所有扩展文件SHA256一致。正常重启实际恢复原生groups；实际删除根目录后Undo复用原ID；仅清除映射并重新加载后未改写书签、未新增目录，明确选择后复用UUID及folder/bookmark IDs。真实SIGKILL保留ID和URL，本轮Chrome重开groups，但未落盘标题与颜色回退到已有磁盘值。真实Google重新登录、跨设备传输、休眠及大规模实际Chrome未测试。
 
-本地和云关联缓存均可升级原version=1数据。旧记录缺少独立本机基线时，云自动扫描首次只建立基线，不覆盖现存书签；需要立即用当前group保存时点击「立即同步」。多设备同时编辑和无法唯一识别的组仍需要用户注意或明确确认。
+已核对GitHub认证有效、目标仓库private=true。仓库为https://github.com/KafuuKion/chrome-tab-group-bookmarks-sync，交付分支codex/stability-popup-redesign。main未修改；本轮提交、推送回执以Git记录和交付回执为准。没有发布Chrome Web Store，也没有主动重新加载日常Chrome扩展。更新后在chrome://extensions重新加载同一extension目录，并到弹窗设置确认版本1.4.0。
 
-项目入口：README.md、docs/design.md、docs/user-behavior-audit-2026-10-13.md、docs/validation.md。原始记录在data，处理和测试脚本在scripts和tests；最新源码核对为data/source-verification.json，失败运行保留在data/browser-runs。
-
-仓库：https://github.com/KafuuKion/chrome-tab-group-bookmarks-sync。2026-10-13用户重新登录后，认证状态恢复成功，实时仓库API确认private=true。代码提交8a2fd2d及此前状态留档已推送到codex/stability-popup-redesign分支，并读回远端提交319459e44329aea7b6a9bbd34334abf9d85c4a2a，与当时本地HEAD一致。main未由本轮修改。先前的HTTP401认证失败已解决；一次自动权限审核超时未执行，允许的一次重试推送成功。没有输出令牌或修改全局凭据设置。此段及推送回执作为后续文档提交同步到同一分支，最新分支提交以Git为准。没有主动重新加载日常Chrome的扩展；在chrome://extensions重新加载同一extension目录即可使用本地更新。没有发布Chrome Web Store版本。
+项目入口：README.md、docs/design.md、docs/sync-date-design-2026-10-22.md、docs/duplicate-audit-2026-10-22.md和docs/validation.md。最新原始验证在data，逐次运行在data/browser-runs，旧119/35证据归档data/audit-2026-10-22/previous-v1.3.0。测试profile位于data/browser-profile，不纳入Git。

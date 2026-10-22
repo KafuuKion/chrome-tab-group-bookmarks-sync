@@ -26,7 +26,7 @@
       <section id="cloud-conflict-section" class="attention-section" hidden><h3>云关联冲突</h3><p class="hint">多个目录含有相同或无效标记，请先打开相关目录检查。</p><ul id="cloud-conflicts" class="card-list"></ul></section>
     </section>
     <section id="panel-settings" class="view-panel" data-panel="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-      <div class="section-heading"><div><h2>同步设置</h2><p class="hint">设置保存在本机，修改后立即生效。</p></div></div>
+      <div class="section-heading"><div><h2>同步设置</h2><p class="hint">设置保存在本机，修改后立即生效。</p></div><span id="extension-version" class="version-label"></span></div>
       <section class="setting-card"><label class="toggle" for="auto-sync"><span><strong>自动同步</strong><small>标签变化后更新关联目录</small></span><input id="auto-sync" type="checkbox" role="switch" disabled></label><p id="auto-hint" class="hint">默认关闭。关闭时可点击「立即同步」。</p><label class="interval" for="scan-seconds"><span>补充扫描周期<small>默认60秒，最低30秒</small></span><span class="number-field"><input id="scan-seconds" type="number" min="30" step="1" value="60" required disabled><span>秒</span></span></label></section>
       <section class="setting-card"><label class="toggle" for="cloud-sync"><span><strong>云同步关联</strong><small>同步目录身份与标签组颜色</small></span><input id="cloud-sync" type="checkbox" role="switch" disabled></label><p class="hint">默认关闭。开启后，每个目录添加一条专用关联信息书签，通过Chrome书签同步传递。两台设备均需开启此开关和Chrome书签同步，请保留标记。</p><p id="cloud-hint" class="hint" role="status"></p></section>
       <p id="settings-message" class="feedback" role="status"></p><details class="scope-note"><summary>恢复与删除说明</summary><p>恢复组时保留原颜色和原书签目录关联；同URL的多个tab会分别保留。颜色仅用于恢复，折叠状态忽略。</p><p>在Chrome删除书签目录会暂停同步。清除扩展里的已删除记录后也不会自动创建新目录，需在「需要处理」中明确恢复同步。</p></details>

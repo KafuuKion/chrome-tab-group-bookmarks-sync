@@ -13,7 +13,7 @@ test('a cold worker uses the persisted same-session binding to retain the final 
   f.restartWorker(); f.engine.cloudEnabled = true; f.closeGroup(); f.calls.length = 0;
   await f.engine.captureGroup(closing, { removed: true });
   assert.equal(f.engine.state.records[original.id].color, 'green'); assert.equal(f.engine.state.records[original.id].localColor, 'green');
-  assert.equal(f.children(original.folderId).find(isMarker).url, markerUrl({ id: original.id, color: 'green' }));
+  assert.equal(f.children(original.folderId).find(isMarker).url, markerUrl({ ...original, color: 'green' }));
   assert.equal(f.children(original.folderId).filter((node) => !isMarker(node)).length, 1);
 });
 
