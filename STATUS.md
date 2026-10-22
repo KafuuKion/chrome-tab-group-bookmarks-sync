@@ -10,6 +10,6 @@
 
 验证已完成：169/169项模拟测试及静态检查、38组隔离真实Chrome检查通过，data/source-verification.json核对所有扩展文件SHA256一致。正常重启实际恢复原生groups；实际删除根目录后Undo复用原ID；仅清除映射并重新加载后未改写书签、未新增目录，明确选择后复用UUID及folder/bookmark IDs。真实SIGKILL保留ID和URL，本轮Chrome重开groups，但未落盘标题与颜色回退到已有磁盘值。真实Google重新登录、跨设备传输、休眠及大规模实际Chrome未测试。
 
-已核对GitHub认证有效、目标仓库private=true。仓库为https://github.com/KafuuKion/chrome-tab-group-bookmarks-sync，交付分支codex/stability-popup-redesign。main未修改；本轮提交、推送回执以Git记录和交付回执为准。没有发布Chrome Web Store，也没有主动重新加载日常Chrome扩展。更新后在chrome://extensions重新加载同一extension目录，并到弹窗设置确认版本1.4.0。
+已核对GitHub认证有效、目标仓库private=true。仓库为https://github.com/KafuuKion/chrome-tab-group-bookmarks-sync，交付分支codex/stability-popup-redesign。main未修改；实现提交b48a14e08b6a5d345f190daad1bc64df9a0baa6e已成功推送，并通过git ls-remote读回一致；远端main仍为dfed51a5819f4b5c286f5fcf981973649ef8df69。交付回执见docs/delivery-2026-10-23.md。没有发布Chrome Web Store，也没有主动重新加载日常Chrome扩展。更新后在chrome://extensions重新加载同一extension目录，并到弹窗设置确认版本1.4.0。
 
 项目入口：README.md、docs/design.md、docs/sync-date-design-2026-10-22.md、docs/duplicate-audit-2026-10-22.md和docs/validation.md。最新原始验证在data，逐次运行在data/browser-runs，旧119/35证据归档data/audit-2026-10-22/previous-v1.3.0。测试profile位于data/browser-profile，不纳入Git。
